@@ -1,0 +1,49 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local data and model files. The leading slash matters:
+# src/grbookrec/data/ and site/src/data/ must stay tracked.
+/data/
+/artifacts/
+/wandb/
+*.parquet
+*.json.gz
+*.csv.gz
+*.duckdb
+*.duckdb.wal
+*.faiss
+*.npy
+*.npz
+*.pt
+*.pth
+*.safetensors
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Site
+node_modules/
+site/.astro/
+site/.netlify/
+.netlify/
+
+# Editors, OS and local agent settings
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

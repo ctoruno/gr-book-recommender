@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# Reference files are kept byte for byte.
+docs/reference/** -text

@@ -1,0 +1,221 @@
+# Technical plan
+
+Context for every feature, not a task list. The order of work is in `docs/roadmap.md`, and the reasons for each choice are in `docs/decisions.md`. The full design document is in `docs/reference/book-recommender-design-brief.md`. Where the two disagree, this plan and the decision log win.
+
+## 1. Goal and top tasks
+
+Build a two-stage book recommender on the UCSD Goodreads Book Graph (2.36M books, 229M user–book interactions), evaluate it honestly on future data, and show it on a public site.
+
+What people do with it:
+
+1. **A visitor** picks 5–7 books they love or like and gets 10 recommendations, each with a reason ("because you loved X").
+2. **A reviewer** reads how it was built, what worked, what didn't, and how it compares with simple baselines.
+3. **Anyone technical** can rerun it from the README, after downloading the dataset themselves.
+
+It is a one-shot project. There is no retraining schedule, no user accounts and no monitoring.
+
+## 2. Stages
+
+| Stage | What happens | Where |
+|---|---|---|
+| Data | Download, convert, clean, split by time | Laptop |
+| Baselines | Popularity, ALS, content kNN | Laptop, except the embedding pass (Modal GPU) |
+| Retrieval | Two-tower picks 200 candidates from the catalog | Samples on the laptop, full training on a Modal GPU |
+| Ranking | LightGBM re-orders the candidates | Laptop |
+| Re-ranking | Exclusions, diversity, caps, explanations | Shared code |
+| App | API and recommender page | Modal and Netlify |
+| Benchmark | Eight rankers under one protocol | Laptop for classical models, Modal GPU for neural ones |
+
+## 3. Architecture
+
+```mermaid
+flowchart LR
+    subgraph Laptop
+        RAW[data/raw] --> PQ[Parquet tables] --> WIN[Windows A / B / C]
+        WIN --> BASE[Baselines]
+        WIN --> RANK[Ranker training]
+        BUNDLE[Versioned bundle]
+        MET[Metrics JSON]
+    end
+    subgraph Modal
+        GPU[GPU runs]
+        VOL[(Volume)]
+        API[FastAPI + Pipeline]
+    end
+    WIN -- training inputs --> GPU
+    GPU -- embeddings, checkpoint --> RANK
+    RANK --> BUNDLE --> VOL --> API
+    BASE --> MET
+    RANK --> MET
+    MET -- pull request --> SITE[Astro site on Netlify]
+    SITE -- /app calls --> API
+```
+
+A recommendation request runs in this order:
+
+1. Turn the visitor's books into a history. Loved counts as 5 stars and liked as 4.
+2. The user tower turns the history into a vector.
+3. Restrict the catalog to the chosen genres, if any, and remove the input and excluded works.
+4. Search the FAISS index for the top 200.
+5. Compute ranker features and score the candidates.
+6. Apply MMR and the caps, then return 10 books with a reason for each.
+
+## 4. Proposed layout
+
+```text
+gr-book-recommender/
+├── AGENTS.md, CLAUDE.md
+├── .claude/                 # subagents, permission rules, guard hook
+├── .github/                 # rulesets, CI workflow (001)
+├── configs/                 # experiment settings (open question Q6)
+├── docs/                    # plan, roadmap, decisions, specs, reference
+├── src/grbookrec/
+│   ├── config.py            # pydantic-settings
+│   ├── data/                # loaders, schemas, windows
+│   ├── features/            # book, user and cross features
+│   ├── models/              # two-tower, rankers
+│   ├── eval/                # metrics, bootstrap, slices, export
+│   └── serving/             # Pipeline, bundle loading
+├── pipelines/               # command-line steps; Modal wrappers for GPU steps
+├── api/                     # FastAPI app for Modal
+├── site/
+│   ├── src/content/docs/    # documentation pages
+│   ├── src/components/      # recommender UI, results tables
+│   ├── src/pages/app.astro  # recommender page
+│   └── src/data/            # exported metrics JSON, committed
+├── notebooks/               # exploration only
+├── tests/acceptance/        # one folder per feature
+└── data/                    # gitignored: raw, interim, artifacts
+```
+
+GPU steps are thin Modal wrappers around functions in `src/grbookrec/`. The same function runs locally on a small sample, so logic is never written twice.
+
+## 5. Configuration and authentication
+
+- **Settings** live in `src/grbookrec/config.py`. Names are in `.env.example`. Blank values count as unset (`env_ignore_empty=True`), because a copied `.env.example` is all blanks.
+- **Modal:** run `uv run modal setup` once on the laptop. CI uses `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET` as GitHub secrets. The Modal library reads environment variables, not `.env`.
+- **W&B:** `WANDB_API_KEY` in `.env`, and a Modal secret for GPU runs. Tests never contact W&B.
+- **Netlify:** connected to GitHub in its dashboard. `PUBLIC_API_URL` is set there. It is public by design and never holds a secret.
+- **Dataset and Open Library:** no authentication.
+
+## 6. Components
+
+### Data
+
+- **Raw files** come from the UCSD Book Graph: `goodreads_books.json.gz` (about 2 GB), `goodreads_interactions_dedup.json.gz` (about 11 GB), `goodreads_book_authors.json.gz`, `goodreads_book_works.json.gz`, `goodreads_book_series.json.gz` and `goodreads_book_genres_initial.json.gz`. Review files are not used.
+- **Known fields.** The maintainers' sample interaction has `user_id`, `book_id`, `review_id`, `is_read`, `rating`, `review_text_incomplete`, `date_added`, `date_updated`, `read_at` and `started_at`. Dates are text with a UTC offset, such as `Thu Aug 17 15:15:28 -0700 2017`, and may be empty. Sample books show `ratings_count` and `average_rating` stored as text, and an empty `language_code`.
+- **Memory.** DuckDB and Polars read in a streaming way. Set a DuckDB memory limit and a temporary folder on disk.
+- **Manifest.** Every derived table records the raw file checksums, code version, settings and seed that made it.
+
+### Time windows
+
+| Window | Starting point, until 003 | Used for |
+|---|---|---|
+| A | Through 2015 | Train the two-tower and baselines. Its last two months are for early stopping. |
+| B | 2016 | Train and choose rankers |
+| C | 2017, to the end of the data | Reporting only |
+
+Each cutoff has its own catalog, k-core and book aggregates, all built only from earlier interactions. The served catalog is works with at least 50 ratings as of the cutoff.
+
+### Retrieval
+
+- **Book tower:** frozen description embedding (384), tags (64), author (32), work ID with dropout (64), genres (10) and as-of-cutoff numeric features, through an MLP to 128 dimensions.
+- **User tower:** weighted pooling over the last 50 positives, through an MLP to 128 dimensions.
+- **Training:** in-batch softmax with logQ from the real sampling distribution. About 40% of histories are cut to 3–10 books. Mask other known positives of the same user, not only repeated target books.
+- **Books that are new since window A** use the "unknown" ID vector and rely on their content.
+- **Comparison:** popularity, ALS and content kNN, on the same users and catalog.
+
+### Ranking
+
+- **Rows:** about 100K window B users × 200 candidates. Histories are truncated for a share of users.
+- **Features:** the groups in §2.3 of the design document, minus any that a visitor's 5–7 undated books can't provide. That removes activity rate and time since the last book by an author. Feature 014 settles the final list.
+- **LightGBM:** the settings in §2.4 of the design document, plus `subsample_freq=1`.
+- **Benchmark:** the same candidates, 20 trials per configuration and three seeds. Models are chosen on window B, and window C is reported.
+
+### Evaluation
+
+- **Retrieval:** Recall@50, 100 and 200, and NDCG@10, against the full served catalog. Never against sampled negatives.
+- **End to end:** NDCG@10, Recall@10 and MRR, with paired bootstrap intervals over users.
+- **Slices:** short histories (3–7 books), simulated demo users (5–7 books rated 4 or higher), rare books, popularity groups and catalog coverage.
+- **Tags:** every headline result appears with and without tags.
+
+### Serving
+
+- **Bundle:** `v1`, `v2` and so on, each with weights, index, ranker, vocabularies, title search index, book metadata and a manifest. The deployed version number is part of the API's configuration. Aggregates are frozen as evaluated.
+- **API:** `GET /health`, `GET /search?q=&limit=` and `POST /recommend`. It loads the bundle once per container and scales to zero.
+- **Page:** the site calls `/health` early to wake the API, and shows a "warming up" message meanwhile. The visitor's profile stays in the browser.
+- **Target:** under 150 ms per request on a warm container. This is a target to measure, not a promise.
+
+### Site
+
+- Pages come from the design document's §0.2 structure, each with a Planned, In progress or Done badge.
+- The decision log page is rendered from `docs/decisions.md`. Netlify's skip rule must therefore watch that file as well as `site/`.
+
+## 7. Safety design
+
+| Risk | Control |
+|---|---|
+| Dataset content is published | An explicit list of allowed response fields in the API; a bundle check for descriptions and user rows; gitignore patterns |
+| Catalog is copied through `/search` | Low result limit, minimum query length, rate limiting |
+| Unexpected Modal bill | $30 workspace budget, `max_containers=2`, request size limit, approval before each GPU run |
+| Future data leaks in | Tests that change later data and expect no difference in earlier tables or features |
+| Window C is used to choose | The loader refuses window C outside a reporting run, and each use is logged |
+| Training and serving disagree | One feature module and a parity test |
+| A published artifact changes | Version folders are write-once and checked by checksum |
+| Secrets leak | `.env` ignored, gitleaks before each commit, agent can't read `.env` |
+| The agent breaks a git rule | Rulesets on GitHub, plus the local hook |
+
+**Limits to know about:** the local hook and permission rules catch the usual form of a command, not every possible form. A script or shell redirect can still write to a protected folder. `slowapi` counts requests per container by default, so with two containers the real limit can be twice the setting. The Modal budget is the firm cost limit, and the user sets it in the Modal dashboard.
+
+## 8. Checked and unchecked assumptions
+
+Checked on 2026-12-23:
+
+- The planned Python packages resolve together from prebuilt files for Python 3.12 on Windows and Linux.
+- `implicit` 0.7.3 trains a small ALS model with NumPy 2.5.5 on Linux.
+- Astro 7.5.3 needs Node 22.23.4 or later. `@astrojs/check` 0.9.12 accepts TypeScript 5 or 6, while npm's latest is 7, so pin version 6.
+- Starlight 0.43.4 needs Astro 7.2.10 or later.
+
+Still to verify:
+
+| Assumption | Feature |
+|---|---|
+| **Verify:** `implicit`, `faiss-cpu` and `torch` import and run natively on the Windows laptop. Test with `uv run --with`, without adding them as dependencies yet. | 001 |
+| **Verify:** the guard hook and gitleaks run on Windows, and the hook setting `onFailure` works in the installed Claude Code (needs 2.1.295 or later) | 001 |
+| **Verify:** Modal and W&B accept the credentials, and the workspace budget is set | 001 |
+| **Verify:** pages at `/docs/...` can sit beside a custom home page and `/app` in one Starlight site | 002 |
+| **Verify:** the Netlify skip rule builds the first deploy of a new branch | 002 |
+| **Verify:** field meanings, missing values and file sizes in the dataset | 003 |
+| **Verify:** converting 229M interactions fits in memory and disk | 004 |
+| **Verify:** ALS on the full window A matrix fits in 32 GB | 008 |
+| **Verify:** a CPU-only PyTorch build can be locked for CI and the API, and a CUDA build for GPU runs | 009 |
+| **Verify:** batch size 4,096 fits on the chosen GPU | 011 |
+| **Verify:** 20M ranker rows as `float32` fit in memory for LightGBM and XGBoost | 015 |
+| **Verify:** the Open Library editions dump (about 9 GB) contains cover IDs for most of the catalog | 020 |
+| **Verify:** Modal memory snapshots work with PyTorch, FAISS and LightGBM loaded, and shorten cold starts | 022 |
+| **Verify:** `torch-rechub` models work with a custom softmax loss | 025 |
+
+FastAPI, FAISS, sentence-transformers, W&B, Optuna and `slowapi` were checked for installability only. Read their current docs when writing the spec that first uses them.
+
+## 9. Testing
+
+- **Synthetic book graph.** A seeded generator makes a few hundred users and books with planted taste groups, series, editions, missing values and awkward dates. It is built up from feature 004 and shared by later tests.
+- **Default run:** offline and fast. A fixture blocks network access.
+- **`uat` tests:** real Modal, W&B, Netlify, Open Library and dataset files. Run by hand.
+- **Leakage tests:** change data after a cutoff and check that nothing before it changes.
+- **Parity test:** one example through the training and serving paths gives identical features.
+- **Model quality is reported, never asserted.** A test may check that a model learns the planted groups in synthetic data.
+- **CI:** Python checks and the default tests on every push. From 002, the site check and build too.
+
+## 10. Later features
+
+Not planned. Don't build toward them.
+
+- EASE baseline
+- DCN-v2 in the ranker benchmark
+- SASRec-style or multi-interest user tower
+- Mixed or hard negatives
+- Review text features
+- Multilingual books
+- Use of negative feedback in the models
+- Own subdomain (Q8)

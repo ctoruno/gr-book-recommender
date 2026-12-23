@@ -1,0 +1,410 @@
+# Decision log
+
+Add new entries above the template. Never edit an old entry: supersede it with a new one and update only the old one's status, with the user's approval.
+
+A rationale marked `*TODO: add.*` still needs the user's own reason.
+
+## D-001: Public demo
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** The demo is public and launches without waiting for a reply from the dataset maintainers. The dataset page's terms are academic use only, no redistribution and no commercial use.
+- **Rationale:** This is a one-shot exercise for the user's personal academic portfolio.
+
+## D-002: What is never published
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Raw dataset files, user-level records, book descriptions, embeddings and model weights stay unpublished. The site footer carries the dataset citation and a non-commercial notice.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: the dataset's terms forbid redistribution.
+
+## D-003: Laptop first, Modal only when needed
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Work runs on the user's laptop where it can. Modal is used for GPU runs and for hosting the API. Raw data stays on the laptop. This replaces the design document's plan to run every pipeline on Modal with data on a Modal Volume.
+- **Rationale:** This is a one-shot exercise, not a recurring production system. Use the laptop for whatever it can handle, and Modal for what needs extra compute.
+
+## D-004: Modal budget and GPU approval
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Set a $30 monthly Modal workspace budget. The agent asks before each GPU run and gives a cost estimate.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: the free plan's credits are $30 a month, and the two GPU-heavy steps are the only likely source of cost.
+
+## D-005: LightGBM, then the app, then the neural benchmark
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Build the LightGBM ranker, ship the app with it, then run the neural benchmark. This replaces the design document's order, which finishes the benchmark first.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: building the app tests whether every ranker feature can be computed for a visitor with 5–7 books. Finding a bad feature after the benchmark would mean retraining all eight approaches.
+
+## D-006: Twenty tuning trials
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Each benchmark configuration gets 20 Optuna trials, not 50. All eight approaches stay: sort by two-tower score, logistic regression, XGBoost, LightGBM, Wide & Deep, DeepFM, DIN and BST.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: 50 trials would mean about 600 neural runs.
+
+## D-007: Shelf tags are the one exception to the no-future-data rule
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Keep shelf tags, disclose the exception, and report results with and without them. Everything else is strict.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: tags exist only as a late-2017 snapshot, so they can't be rebuilt for an earlier date.
+
+## D-008: Done means correct, not winning
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** A modeling feature is done when it is correct, reproducible and reported. If the two-tower loses to ALS or content kNN, allow one time-boxed improvement round, then ship whichever retriever did best on validation and change the headline.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: results can't be guaranteed in advance.
+
+## D-009: Public repository with branch protection
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** The GitHub repository is public from the first commit, with rulesets protecting `main`. `docs/reference/` is therefore public too.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: rulesets are free on public repositories.
+
+## D-010: Event time is settled by a probe
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Compare `date_added`, `date_updated`, `read_at` and `started_at` in feature 003 before any split. The user then chooses the event-time rule and the A/B/C boundaries.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: a 2025 study of this dataset found errors in the earlier timestamps, and a book shelved in 2014 and read in 2017 keeps its 2014 `date_added`.
+
+## D-011: Aggregates are computed as of each cutoff
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Recompute counts, average ratings, the served catalog and the k-core filter from interactions before each cutoff. Do not use the `ratings_count` and `average_rating` fields in the book file as model inputs.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: those fields are late-2017 snapshots, so they leak the future.
+
+## D-012: Window C is for reporting only
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Choose models on a held-out slice of window B. Use window C only to report.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: choosing and reporting on the same data overstates the result.
+
+## D-013: Rankers train on short histories too
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Truncate a share of ranker training histories, as the two-tower does. Drop any feature that serving can't compute.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: the ranker would otherwise train on long histories and serve 5–7 books.
+
+## D-014: Exclude history before taking the top 200
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Remove already-read books before cutting to 200 candidates, in training and in serving.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: excluding them only at re-ranking lets read books fill the candidate list.
+
+## D-015: Evaluation keeps users with no retrieved positive
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Drop them from ranker training only. In evaluation they stay and score zero.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: dropping them inflates the metrics.
+
+## D-016: logQ uses the real sampling distribution
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Compute logQ from how targets are actually sampled, not from raw read counts.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: capping targets at 20 per user changes the sampling odds.
+
+## D-017: LightGBM bagging is switched on
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Set `subsample_freq=1` alongside `subsample=0.8`.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: `subsample_freq` defaults to 0, which disables bagging.
+
+## D-018: Simulated-demo slice
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Report a slice built from 5–7 books each user rated 4 or higher, next to the design document's short-history slice.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: visitors pick favorites, not the first books they read.
+
+## D-019: Artifact versions are immutable
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Each bundle gets its own version folder. Promoting means redeploying the API with a new version number. There is no `current` folder.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: Modal memory snapshots don't refresh when a Volume changes, and deleting files they use breaks restores.
+
+## D-020: Covers by cover ID
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Resolve Open Library cover IDs offline from the monthly dumps, with a placeholder image as fallback.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: lookups by ISBN are limited to 100 per IP every 5 minutes.
+
+## D-021: Skip site builds when nothing changed
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Netlify skips a build when neither `site/` nor a file the site renders has changed.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: credit-based plans charge for every production deploy.
+
+## D-022: Genre filter runs before retrieval
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Apply the optional genre filter to the catalog before taking the top 200. This replaces step 2 of the design document's §2.5.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: filtering afterwards can leave fewer than 10 books.
+
+## D-023: Feedback buttons only exclude
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** "Not for me" and "Already read" both exclude the book. Neither counts as a like.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: the models have no negative signal to use.
+
+## D-024: Ship the evaluated model
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Deploy exactly the model that was evaluated. Do not refit it on all the data.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: the published metrics then describe the deployed model.
+
+## D-025: Hard rules are enforced in code where possible
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Use Claude Code permission rules and a hook, a pre-commit secret scan and GitHub rulesets.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: Claude Code treats instruction files as context, not enforced configuration.
+
+## D-026: The bootstrap commit goes to main
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** The user makes one bootstrap commit on `main` (feature 000). Every later change goes through a pull request.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: an empty repository has no branch to open a pull request against.
+
+## D-027: Synthetic fixtures
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Tests use a small, seeded, synthetic book graph. The probe records only schemas and aggregates.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: recorded rows would contain real user data, against the data rules and the dataset's terms.
+
+## D-028: One decision log
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** `docs/decisions.md` is the only source, and the site renders it.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: two copies would drift apart.
+
+## D-029: Branch deploys for review
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Netlify builds `feature/*` branches.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: the pull request opens only after the user confirms, so there is no pull request preview to check before that.
+
+## D-030: Metrics arrive by pull request
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** A command exports metrics JSON into `site/src/data/`. The spec lists each file, and it is committed with the feature.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: a remote job can't write into the repository.
+
+## D-031: Site tooling rules
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Commit `package-lock.json`, and run `astro check` and a site build in CI.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: the brief's commands cover only Python.
+
+## D-032: A docs page is part of done
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** The design document's definition of done is a project convention in `AGENTS.md`.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: it was missing from the workflow.
+
+## D-033: Python 3.12
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Pin Python 3.12.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: `implicit` was last released as 0.7.3, so its support for newer versions was uncertain.
+
+## D-034: Site address
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Launch on a free `netlify.app` address. The user's own subdomain comes later.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: the domain wasn't settled.
+
+## D-035: Weights & Biases for neural models only
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Use it for the two-tower and the neural rankers. The committed metrics JSON is the official record.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: live training curves help when you're new to deep learning.
+
+## D-036: English-only books
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Keep only English-language works. The probe measures how many language codes are missing, then the user decides how to treat those books.
+- **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: many records may have no language code.
+
+## D-037: Names and license
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** The repository is `gr-book-recommender`, the package is `grbookrec`, and the code is under the MIT license. The license does not cover the dataset.
+- **Rationale:** *TODO: add.*
+
+## D-038: Astro + Starlight for the site
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Documentation and the recommender page live in one static site.
+- **Rationale:** From the design document, §0.1: one site holds docs and interactive React pages, ships little JavaScript and matches the user's existing stack.
+
+## D-039: Results rendered from JSON
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** The site renders metrics from files that pipelines export.
+- **Rationale:** From the design document, §0.3: results stay current and versioned in git, for a small up-front effort.
+
+## D-040: Parquet storage
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Store derived tables as Parquet, with interactions partitioned by year.
+- **Rationale:** From the design document, §1.1: it is columnar, compressed and fast to query, and raw JSON is slow to re-parse.
+
+## D-041: Recommend works, not editions
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Collapse editions into works before anything else.
+- **Rationale:** From the design document, §1.2: editions fragment the signal and cause near-duplicate recommendations.
+
+## D-042: A positive is a read book
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** A positive has `is_read == True`, and its rating is kept as a weight. To-read shelving is not a positive.
+- **Rationale:** From the design document, §1.2: it is the middle ground between dense, noisy shelving and sparse high ratings.
+
+## D-043: 5-core filter
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Keep users and works with at least 5 positives, repeated until stable.
+- **Rationale:** From the design document, §1.2: very sparse users and books add noise and cost, while stronger filters bias toward heavy users and popular books.
+
+## D-044: Global time split A / B / C
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Window A trains the two-tower, B trains the rankers, and C is the final test. The boundaries wait for the probe.
+- **Rationale:** From the design document, §1.3: it matches deployment, and it stops the ranker from trusting an overconfident two-tower score.
+
+## D-045: Three baselines first
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Build popularity, implicit ALS and content kNN before the two-tower.
+- **Rationale:** From the design document, §1.4: metrics mean nothing without a reference, and simple methods are often hard to beat.
+
+## D-046: Frozen sentence-transformer
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Encode descriptions once with a frozen model and cache the result.
+- **Rationale:** From the design document, §1.5: it has strong semantics and is cheap to reuse, while fine-tuning raises GPU cost sharply.
+
+## D-047: Two-tower architecture
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** The user tower pools the reading history with weights. The book tower is an MLP. Both outputs are L2-normalized, with a learned temperature.
+- **Rationale:** From the design document, §1.6: pooling is simple, robust and works for new users, and the book tower is the standard default.
+
+## D-048: In-batch softmax with logQ
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Train with in-batch sampled softmax and logQ correction.
+- **Rationale:** From the design document, §1.7: it gives free negatives and a principled popularity correction.
+
+## D-049: Exact FAISS index
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Use `IndexFlatIP`.
+- **Rationale:** From the design document, §1.8: exact search takes milliseconds at this catalog size.
+
+## D-050: Ranker training sample
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Sample about 100K users with 200 candidates each, and use the same number of candidates in serving.
+- **Rationale:** From the design document, §2.1: it gives about 20M rows and fast iteration.
+
+## D-051: Graded labels
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Label candidates 0–3 from what happened in window B.
+- **Rationale:** From the design document, §2.2: LambdaRank and NDCG use the grades directly.
+
+## D-052: LightGBM LambdaRank is the default ranker
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Another model replaces it only if it is clearly better. On a tie, ship the simpler model.
+- **Rationale:** From the design document, §2.4: it is fast, explainable and hard to beat on engineered features.
+
+## D-053: MMR plus caps
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Diversify with MMR, and cap results at 2 per series and 2 per author.
+- **Rationale:** From the design document, §2.5: it is a good balance with one parameter to set.
+
+## D-054: FastAPI
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Serve the recommender with FastAPI on Modal.
+- **Rationale:** From the design document, §3.2: it validates requests, generates API docs and is well supported on Modal.
+
+## D-055: React island in the site
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** The recommender is a React component on the site's `/app` page.
+- **Rationale:** From the design document, §3.3: there is one site and one deploy, and JavaScript loads only where it is needed.
+
+## D-056: Netlify for the site, Modal for the API
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Host the static site on Netlify and the API on Modal.
+- **Rationale:** From the design document, §4.3: the site loads instantly and never sleeps, while the API scales to zero.
+
+---
+
+## Template
+
+```markdown
+## D-00X: Short title
+
+- **Date:** YYYY-MM-DD
+- **Status:** Accepted
+- **Decision:** What was decided.
+- **Rationale:** What the user gave, or *TODO: add.*
+```
