@@ -1,0 +1,2039 @@
+{
+  "files": [
+    {
+      "file": "goodreads_books.json",
+      "bytes": 9202235168,
+      "rows": 2360655,
+      "sha256": "508fd389ad0bc53411e6bf8d189f6f8b4a7064c9d9ccfa7f42b30a09e1626d58"
+    },
+    {
+      "file": "goodreads_book_authors.json",
+      "bytes": 105936030,
+      "rows": 829529,
+      "sha256": "1a5b224279f773026d7cdba6d758105fa4484c5607fe63ffa0540c52e1f7b600"
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "bytes": 731417762,
+      "rows": 1521962,
+      "sha256": "1e0e7ec22c533921e9eb79b3da8bff215b2810a690ff51b5f0c5684aefd53b85"
+    },
+    {
+      "file": "goodreads_book_series.json",
+      "bytes": 111053828,
+      "rows": 400390,
+      "sha256": "889ad3d30e05b9ce1b5ab86f4ae10ef4799a25835c0e64dc3964c2b27613e3b7"
+    },
+    {
+      "file": "goodreads_book_genres_initial.json",
+      "bytes": 199903667,
+      "rows": 2360655,
+      "sha256": "4f32c5bbec5daa66115db1526266559f889fd913934cfdc7da50a64944a5f623"
+    },
+    {
+      "file": "goodreads_interactions_dedup.json",
+      "bytes": 77644530764,
+      "rows": 228648342,
+      "sha256": "a04e459bfe0c885e676a1f111459206f5964d4faf4542b090e0919c7718aa187"
+    }
+  ],
+  "schemas": [
+    {
+      "file": "goodreads_books.json",
+      "field": "isbn",
+      "type": "text",
+      "empty": 0.416568
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "text_reviews_count",
+      "type": "text",
+      "empty": 0.000222
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "series",
+      "type": "list",
+      "empty": 0.686792
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "country_code",
+      "type": "text",
+      "empty": 0.000208
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "language_code",
+      "type": "text",
+      "empty": 0.449093
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "popular_shelves",
+      "type": "list",
+      "empty": 0.016629
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "asin",
+      "type": "text",
+      "empty": 0.801107
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "is_ebook",
+      "type": "text",
+      "empty": 0.000208
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "average_rating",
+      "type": "text",
+      "empty": 0.000222
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "kindle_asin",
+      "type": "text",
+      "empty": 0.570064
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "similar_books",
+      "type": "list",
+      "empty": 0.534613
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "description",
+      "type": "text",
+      "empty": 0.174627
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "format",
+      "type": "text",
+      "empty": 0.273972
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "link",
+      "type": "text",
+      "empty": 0.000222
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "authors",
+      "type": "list",
+      "empty": 0.000227
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "publisher",
+      "type": "text",
+      "empty": 0.277195
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "num_pages",
+      "type": "text",
+      "empty": 0.323695
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "publication_day",
+      "type": "text",
+      "empty": 0.43396
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "isbn13",
+      "type": "text",
+      "empty": 0.330528
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "publication_month",
+      "type": "text",
+      "empty": 0.374025
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "edition_information",
+      "type": "text",
+      "empty": 0.907647
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "publication_year",
+      "type": "text",
+      "empty": 0.254008
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "url",
+      "type": "text",
+      "empty": 0.000222
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "image_url",
+      "type": "text",
+      "empty": 0.000208
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "book_id",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "ratings_count",
+      "type": "text",
+      "empty": 0.000222
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "work_id",
+      "type": "text",
+      "empty": 0.000222
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "title",
+      "type": "text",
+      "empty": 3e-06
+    },
+    {
+      "file": "goodreads_books.json",
+      "field": "title_without_series",
+      "type": "text",
+      "empty": 3e-06
+    },
+    {
+      "file": "goodreads_book_authors.json",
+      "field": "average_rating",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_authors.json",
+      "field": "author_id",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_authors.json",
+      "field": "text_reviews_count",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_authors.json",
+      "field": "name",
+      "type": "text",
+      "empty": 6e-06
+    },
+    {
+      "file": "goodreads_book_authors.json",
+      "field": "ratings_count",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "books_count",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "reviews_count",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "original_publication_month",
+      "type": "text",
+      "empty": 0.319664
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "default_description_language_code",
+      "type": "text",
+      "empty": 1.0
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "text_reviews_count",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "best_book_id",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "original_publication_year",
+      "type": "text",
+      "empty": 0.165954
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "original_title",
+      "type": "text",
+      "empty": 0.574953
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "rating_dist",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "default_chaptering_book_id",
+      "type": "text",
+      "empty": 0.999566
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "original_publication_day",
+      "type": "text",
+      "empty": 0.36959
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "original_language_id",
+      "type": "text",
+      "empty": 1.0
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "ratings_count",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "media_type",
+      "type": "text",
+      "empty": 0.27208
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "ratings_sum",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_works.json",
+      "field": "work_id",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_series.json",
+      "field": "numbered",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_series.json",
+      "field": "note",
+      "type": "text",
+      "empty": 0.936864
+    },
+    {
+      "file": "goodreads_book_series.json",
+      "field": "description",
+      "type": "text",
+      "empty": 0.62282
+    },
+    {
+      "file": "goodreads_book_series.json",
+      "field": "title",
+      "type": "text",
+      "empty": 1.5e-05
+    },
+    {
+      "file": "goodreads_book_series.json",
+      "field": "series_works_count",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_series.json",
+      "field": "series_id",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_series.json",
+      "field": "primary_work_count",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_genres_initial.json",
+      "field": "book_id",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_book_genres_initial.json",
+      "field": "genres",
+      "type": "object",
+      "empty": 0.173474
+    },
+    {
+      "file": "goodreads_interactions_dedup.json",
+      "field": "user_id",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_interactions_dedup.json",
+      "field": "book_id",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_interactions_dedup.json",
+      "field": "review_id",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_interactions_dedup.json",
+      "field": "is_read",
+      "type": "boolean",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_interactions_dedup.json",
+      "field": "rating",
+      "type": "number",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_interactions_dedup.json",
+      "field": "review_text_incomplete",
+      "type": "text",
+      "empty": 0.929065
+    },
+    {
+      "file": "goodreads_interactions_dedup.json",
+      "field": "date_added",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_interactions_dedup.json",
+      "field": "date_updated",
+      "type": "text",
+      "empty": 0.0
+    },
+    {
+      "file": "goodreads_interactions_dedup.json",
+      "field": "read_at",
+      "type": "text",
+      "empty": 0.793959
+    },
+    {
+      "file": "goodreads_interactions_dedup.json",
+      "field": "started_at",
+      "type": "text",
+      "empty": 0.842617
+    }
+  ],
+  "dates": {
+    "reads": 112131203,
+    "last_update": "2017-11-05",
+    "fields": [
+      {
+        "field": "date_added",
+        "missing": 0.0,
+        "unparsed": 0.0,
+        "before_2007": 4.9e-05,
+        "after_last_update": 0.0
+      },
+      {
+        "field": "date_updated",
+        "missing": 0.0,
+        "unparsed": 0.0,
+        "before_2007": 3e-06,
+        "after_last_update": 0.0
+      },
+      {
+        "field": "read_at",
+        "missing": 0.579858,
+        "unparsed": 0.0,
+        "before_2007": 0.012195,
+        "after_last_update": 1.4e-05
+      },
+      {
+        "field": "started_at",
+        "missing": 0.679078,
+        "unparsed": 0.0,
+        "before_2007": 0.000579,
+        "after_last_update": 7e-06
+      }
+    ],
+    "order": {
+      "started_after_read": 1.6e-05,
+      "added_after_updated": 0.0,
+      "read_after_updated": 0.009353,
+      "read_before_added": 0.08007
+    }
+  },
+  "uncertainty": {
+    "reads": 65020156,
+    "same_day": 0.798588,
+    "same_year": 0.093135,
+    "different_year": 0.108277
+  },
+  "bulk_imports": [
+    {
+      "books_in_a_day": 20,
+      "reads": 0.396807,
+      "users": 0.577782,
+      "with_read_at": 0.133553
+    },
+    {
+      "books_in_a_day": 50,
+      "reads": 0.241573,
+      "users": 0.229457,
+      "with_read_at": 0.115838
+    },
+    {
+      "books_in_a_day": 100,
+      "reads": 0.132363,
+      "users": 0.083912,
+      "with_read_at": 0.10758
+    }
+  ],
+  "reads_per_year": [
+    {
+      "period": "before 2007",
+      "added": 5446,
+      "updated": 292,
+      "read_only": 1367461,
+      "read_else_added": 1370661,
+      "later": 4981
+    },
+    {
+      "period": "2007",
+      "added": 1055816,
+      "updated": 843480,
+      "read_only": 306285,
+      "read_else_added": 1116952,
+      "later": 1016005
+    },
+    {
+      "period": "2008",
+      "added": 2545221,
+      "updated": 2088859,
+      "read_only": 558979,
+      "read_else_added": 2499431,
+      "later": 2443380
+    },
+    {
+      "period": "2009",
+      "added": 3425711,
+      "updated": 2800881,
+      "read_only": 889010,
+      "read_else_added": 3342024,
+      "later": 3290029
+    },
+    {
+      "period": "2010",
+      "added": 4661880,
+      "updated": 3904536,
+      "read_only": 1305663,
+      "read_else_added": 4555593,
+      "later": 4451659
+    },
+    {
+      "period": "2011",
+      "added": 8970762,
+      "updated": 7663340,
+      "read_only": 2281007,
+      "read_else_added": 8419041,
+      "later": 8557114
+    },
+    {
+      "period": "2012",
+      "added": 15476348,
+      "updated": 13680797,
+      "read_only": 3806491,
+      "read_else_added": 14697638,
+      "later": 14929589
+    },
+    {
+      "period": "2013",
+      "added": 17075371,
+      "updated": 15738509,
+      "read_only": 5379577,
+      "read_else_added": 16381878,
+      "later": 16611425
+    },
+    {
+      "period": "2014",
+      "added": 16645179,
+      "updated": 16141886,
+      "read_only": 6553722,
+      "read_else_added": 16244747,
+      "later": 16430432
+    },
+    {
+      "period": "2015",
+      "added": 15649940,
+      "updated": 16219823,
+      "read_only": 7933804,
+      "read_else_added": 15475998,
+      "later": 15682857
+    },
+    {
+      "period": "2016",
+      "added": 15689032,
+      "updated": 17849707,
+      "read_only": 9190890,
+      "read_else_added": 15846302,
+      "later": 16248948
+    },
+    {
+      "period": "2017",
+      "added": 10930497,
+      "updated": 15199093,
+      "read_only": 7537431,
+      "read_else_added": 12180211,
+      "later": 12464057
+    },
+    {
+      "period": "after 2017",
+      "added": 0,
+      "updated": 0,
+      "read_only": 727,
+      "read_else_added": 727,
+      "later": 727
+    }
+  ],
+  "reads_per_month": [
+    {
+      "period": "before 2007",
+      "added": 5446,
+      "updated": 292,
+      "read_only": 1367461,
+      "read_else_added": 1370661,
+      "later": 4981
+    },
+    {
+      "period": "2007-01",
+      "added": 619,
+      "updated": 196,
+      "read_only": 105660,
+      "read_else_added": 106021,
+      "later": 581
+    },
+    {
+      "period": "2007-02",
+      "added": 7545,
+      "updated": 5134,
+      "read_only": 11180,
+      "read_else_added": 17108,
+      "later": 7387
+    },
+    {
+      "period": "2007-03",
+      "added": 28058,
+      "updated": 20183,
+      "read_only": 13085,
+      "read_else_added": 35255,
+      "later": 27022
+    },
+    {
+      "period": "2007-04",
+      "added": 33786,
+      "updated": 24829,
+      "read_only": 13067,
+      "read_else_added": 37743,
+      "later": 32677
+    },
+    {
+      "period": "2007-05",
+      "added": 53531,
+      "updated": 40627,
+      "read_only": 14302,
+      "read_else_added": 54631,
+      "later": 51140
+    },
+    {
+      "period": "2007-06",
+      "added": 93514,
+      "updated": 70914,
+      "read_only": 17145,
+      "read_else_added": 88466,
+      "later": 90055
+    },
+    {
+      "period": "2007-07",
+      "added": 139236,
+      "updated": 109457,
+      "read_only": 21656,
+      "read_else_added": 131838,
+      "later": 134012
+    },
+    {
+      "period": "2007-08",
+      "added": 154351,
+      "updated": 122388,
+      "read_only": 21628,
+      "read_else_added": 141873,
+      "later": 148689
+    },
+    {
+      "period": "2007-09",
+      "added": 159563,
+      "updated": 129026,
+      "read_only": 21312,
+      "read_else_added": 144758,
+      "later": 153240
+    },
+    {
+      "period": "2007-10",
+      "added": 130091,
+      "updated": 107375,
+      "read_only": 22040,
+      "read_else_added": 120820,
+      "later": 125085
+    },
+    {
+      "period": "2007-11",
+      "added": 116450,
+      "updated": 97368,
+      "read_only": 21475,
+      "read_else_added": 110865,
+      "later": 112128
+    },
+    {
+      "period": "2007-12",
+      "added": 139072,
+      "updated": 115983,
+      "read_only": 23735,
+      "read_else_added": 127574,
+      "later": 133989
+    },
+    {
+      "period": "2008-01",
+      "added": 240034,
+      "updated": 199552,
+      "read_only": 131622,
+      "read_else_added": 317257,
+      "later": 230453
+    },
+    {
+      "period": "2008-02",
+      "added": 220286,
+      "updated": 182333,
+      "read_only": 29640,
+      "read_else_added": 202577,
+      "later": 212303
+    },
+    {
+      "period": "2008-03",
+      "added": 206450,
+      "updated": 167221,
+      "read_only": 33564,
+      "read_else_added": 188501,
+      "later": 198898
+    },
+    {
+      "period": "2008-04",
+      "added": 180964,
+      "updated": 145333,
+      "read_only": 32040,
+      "read_else_added": 165899,
+      "later": 173793
+    },
+    {
+      "period": "2008-05",
+      "added": 174141,
+      "updated": 141995,
+      "read_only": 33697,
+      "read_else_added": 164873,
+      "later": 167304
+    },
+    {
+      "period": "2008-06",
+      "added": 220307,
+      "updated": 181737,
+      "read_only": 37866,
+      "read_else_added": 208532,
+      "later": 210265
+    },
+    {
+      "period": "2008-07",
+      "added": 250950,
+      "updated": 208498,
+      "read_only": 42559,
+      "read_else_added": 239109,
+      "later": 239995
+    },
+    {
+      "period": "2008-08",
+      "added": 225402,
+      "updated": 187991,
+      "read_only": 43656,
+      "read_else_added": 220072,
+      "later": 216297
+    },
+    {
+      "period": "2008-09",
+      "added": 209158,
+      "updated": 172712,
+      "read_only": 41072,
+      "read_else_added": 203599,
+      "later": 200757
+    },
+    {
+      "period": "2008-10",
+      "added": 210145,
+      "updated": 169753,
+      "read_only": 42271,
+      "read_else_added": 200578,
+      "later": 202569
+    },
+    {
+      "period": "2008-11",
+      "added": 196864,
+      "updated": 160527,
+      "read_only": 42245,
+      "read_else_added": 189673,
+      "later": 188671
+    },
+    {
+      "period": "2008-12",
+      "added": 210520,
+      "updated": 171207,
+      "read_only": 48747,
+      "read_else_added": 198761,
+      "later": 202075
+    },
+    {
+      "period": "2009-01",
+      "added": 285503,
+      "updated": 227787,
+      "read_only": 169309,
+      "read_else_added": 370857,
+      "later": 271833
+    },
+    {
+      "period": "2009-02",
+      "added": 230957,
+      "updated": 185569,
+      "read_only": 52466,
+      "read_else_added": 214439,
+      "later": 220592
+    },
+    {
+      "period": "2009-03",
+      "added": 275851,
+      "updated": 222779,
+      "read_only": 61394,
+      "read_else_added": 255735,
+      "later": 264878
+    },
+    {
+      "period": "2009-04",
+      "added": 283849,
+      "updated": 231601,
+      "read_only": 60036,
+      "read_else_added": 264728,
+      "later": 272976
+    },
+    {
+      "period": "2009-05",
+      "added": 287357,
+      "updated": 235897,
+      "read_only": 63561,
+      "read_else_added": 270529,
+      "later": 276839
+    },
+    {
+      "period": "2009-06",
+      "added": 310449,
+      "updated": 253894,
+      "read_only": 67854,
+      "read_else_added": 297703,
+      "later": 298385
+    },
+    {
+      "period": "2009-07",
+      "added": 318744,
+      "updated": 260867,
+      "read_only": 71060,
+      "read_else_added": 304513,
+      "later": 307218
+    },
+    {
+      "period": "2009-08",
+      "added": 324261,
+      "updated": 268867,
+      "read_only": 72326,
+      "read_else_added": 310951,
+      "later": 313824
+    },
+    {
+      "period": "2009-09",
+      "added": 278668,
+      "updated": 228645,
+      "read_only": 67546,
+      "read_else_added": 268754,
+      "later": 269656
+    },
+    {
+      "period": "2009-10",
+      "added": 274850,
+      "updated": 221445,
+      "read_only": 66669,
+      "read_else_added": 262658,
+      "later": 263631
+    },
+    {
+      "period": "2009-11",
+      "added": 267551,
+      "updated": 202899,
+      "read_only": 66054,
+      "read_else_added": 252054,
+      "later": 257276
+    },
+    {
+      "period": "2009-12",
+      "added": 287671,
+      "updated": 260631,
+      "read_only": 70735,
+      "read_else_added": 269103,
+      "later": 272921
+    },
+    {
+      "period": "2010-01",
+      "added": 422943,
+      "updated": 355316,
+      "read_only": 223597,
+      "read_else_added": 530842,
+      "later": 403653
+    },
+    {
+      "period": "2010-02",
+      "added": 361522,
+      "updated": 305048,
+      "read_only": 81546,
+      "read_else_added": 344695,
+      "later": 345226
+    },
+    {
+      "period": "2010-03",
+      "added": 397631,
+      "updated": 334078,
+      "read_only": 92556,
+      "read_else_added": 379408,
+      "later": 379503
+    },
+    {
+      "period": "2010-04",
+      "added": 366371,
+      "updated": 307739,
+      "read_only": 88167,
+      "read_else_added": 349420,
+      "later": 351426
+    },
+    {
+      "period": "2010-05",
+      "added": 390270,
+      "updated": 326924,
+      "read_only": 94573,
+      "read_else_added": 371610,
+      "later": 375203
+    },
+    {
+      "period": "2010-06",
+      "added": 396936,
+      "updated": 332166,
+      "read_only": 99832,
+      "read_else_added": 379566,
+      "later": 380199
+    },
+    {
+      "period": "2010-07",
+      "added": 451851,
+      "updated": 378335,
+      "read_only": 108483,
+      "read_else_added": 428527,
+      "later": 432428
+    },
+    {
+      "period": "2010-08",
+      "added": 416702,
+      "updated": 347077,
+      "read_only": 109347,
+      "read_else_added": 396802,
+      "later": 400447
+    },
+    {
+      "period": "2010-09",
+      "added": 387214,
+      "updated": 326732,
+      "read_only": 101094,
+      "read_else_added": 368120,
+      "later": 368850
+    },
+    {
+      "period": "2010-10",
+      "added": 371766,
+      "updated": 311143,
+      "read_only": 101064,
+      "read_else_added": 356845,
+      "later": 356337
+    },
+    {
+      "period": "2010-11",
+      "added": 329569,
+      "updated": 281028,
+      "read_only": 97301,
+      "read_else_added": 309680,
+      "later": 313198
+    },
+    {
+      "period": "2010-12",
+      "added": 369105,
+      "updated": 298950,
+      "read_only": 108103,
+      "read_else_added": 340078,
+      "later": 345189
+    },
+    {
+      "period": "2011-01",
+      "added": 611205,
+      "updated": 501079,
+      "read_only": 292287,
+      "read_else_added": 688390,
+      "later": 574763
+    },
+    {
+      "period": "2011-02",
+      "added": 536165,
+      "updated": 451629,
+      "read_only": 142403,
+      "read_else_added": 498385,
+      "later": 510600
+    },
+    {
+      "period": "2011-03",
+      "added": 594079,
+      "updated": 502298,
+      "read_only": 161580,
+      "read_else_added": 552206,
+      "later": 562885
+    },
+    {
+      "period": "2011-04",
+      "added": 564636,
+      "updated": 491450,
+      "read_only": 162308,
+      "read_else_added": 527653,
+      "later": 542239
+    },
+    {
+      "period": "2011-05",
+      "added": 655756,
+      "updated": 544116,
+      "read_only": 174420,
+      "read_else_added": 606808,
+      "later": 627094
+    },
+    {
+      "period": "2011-06",
+      "added": 679341,
+      "updated": 580511,
+      "read_only": 182176,
+      "read_else_added": 633386,
+      "later": 650992
+    },
+    {
+      "period": "2011-07",
+      "added": 885734,
+      "updated": 683053,
+      "read_only": 195820,
+      "read_else_added": 802504,
+      "later": 847307
+    },
+    {
+      "period": "2011-08",
+      "added": 868477,
+      "updated": 772706,
+      "read_only": 200608,
+      "read_else_added": 786415,
+      "later": 829810
+    },
+    {
+      "period": "2011-09",
+      "added": 969545,
+      "updated": 859287,
+      "read_only": 184112,
+      "read_else_added": 894141,
+      "later": 924129
+    },
+    {
+      "period": "2011-10",
+      "added": 848777,
+      "updated": 739523,
+      "read_only": 187768,
+      "read_else_added": 790103,
+      "later": 809492
+    },
+    {
+      "period": "2011-11",
+      "added": 864592,
+      "updated": 752735,
+      "read_only": 184651,
+      "read_else_added": 806938,
+      "later": 822983
+    },
+    {
+      "period": "2011-12",
+      "added": 892455,
+      "updated": 784953,
+      "read_only": 212874,
+      "read_else_added": 832112,
+      "later": 854820
+    },
+    {
+      "period": "2012-01",
+      "added": 1185437,
+      "updated": 1065476,
+      "read_only": 418741,
+      "read_else_added": 1247682,
+      "later": 1127886
+    },
+    {
+      "period": "2012-02",
+      "added": 1109237,
+      "updated": 964695,
+      "read_only": 253867,
+      "read_else_added": 1046113,
+      "later": 1066114
+    },
+    {
+      "period": "2012-03",
+      "added": 1233252,
+      "updated": 1080319,
+      "read_only": 282820,
+      "read_else_added": 1164573,
+      "later": 1188771
+    },
+    {
+      "period": "2012-04",
+      "added": 1220222,
+      "updated": 1071057,
+      "read_only": 279286,
+      "read_else_added": 1154693,
+      "later": 1179600
+    },
+    {
+      "period": "2012-05",
+      "added": 1279339,
+      "updated": 1125442,
+      "read_only": 299431,
+      "read_else_added": 1211433,
+      "later": 1242652
+    },
+    {
+      "period": "2012-06",
+      "added": 1252050,
+      "updated": 1103386,
+      "read_only": 309048,
+      "read_else_added": 1182229,
+      "later": 1210938
+    },
+    {
+      "period": "2012-07",
+      "added": 1501366,
+      "updated": 1340173,
+      "read_only": 339945,
+      "read_else_added": 1409827,
+      "later": 1455056
+    },
+    {
+      "period": "2012-08",
+      "added": 1458188,
+      "updated": 1305376,
+      "read_only": 337872,
+      "read_else_added": 1377266,
+      "later": 1418792
+    },
+    {
+      "period": "2012-09",
+      "added": 1291164,
+      "updated": 1142725,
+      "read_only": 308918,
+      "read_else_added": 1211330,
+      "later": 1249970
+    },
+    {
+      "period": "2012-10",
+      "added": 1255618,
+      "updated": 1114629,
+      "read_only": 317152,
+      "read_else_added": 1179682,
+      "later": 1210847
+    },
+    {
+      "period": "2012-11",
+      "added": 1258659,
+      "updated": 1105337,
+      "read_only": 307676,
+      "read_else_added": 1176656,
+      "later": 1207407
+    },
+    {
+      "period": "2012-12",
+      "added": 1431816,
+      "updated": 1262182,
+      "read_only": 351735,
+      "read_else_added": 1336154,
+      "later": 1371556
+    },
+    {
+      "period": "2013-01",
+      "added": 1883695,
+      "updated": 1649729,
+      "read_only": 586441,
+      "read_else_added": 1881426,
+      "later": 1795774
+    },
+    {
+      "period": "2013-02",
+      "added": 1469437,
+      "updated": 1288897,
+      "read_only": 397317,
+      "read_else_added": 1385303,
+      "later": 1413428
+    },
+    {
+      "period": "2013-03",
+      "added": 1585414,
+      "updated": 1404362,
+      "read_only": 442580,
+      "read_else_added": 1509212,
+      "later": 1539411
+    },
+    {
+      "period": "2013-04",
+      "added": 1478889,
+      "updated": 1310501,
+      "read_only": 423627,
+      "read_else_added": 1405565,
+      "later": 1437618
+    },
+    {
+      "period": "2013-05",
+      "added": 1429556,
+      "updated": 1261330,
+      "read_only": 440621,
+      "read_else_added": 1362883,
+      "later": 1393723
+    },
+    {
+      "period": "2013-06",
+      "added": 1414739,
+      "updated": 1281681,
+      "read_only": 452351,
+      "read_else_added": 1353706,
+      "later": 1382234
+    },
+    {
+      "period": "2013-07",
+      "added": 1476479,
+      "updated": 1438428,
+      "read_only": 477275,
+      "read_else_added": 1417668,
+      "later": 1448987
+    },
+    {
+      "period": "2013-08",
+      "added": 1385366,
+      "updated": 1375858,
+      "read_only": 462739,
+      "read_else_added": 1331808,
+      "later": 1361655
+    },
+    {
+      "period": "2013-09",
+      "added": 1225435,
+      "updated": 1242523,
+      "read_only": 419174,
+      "read_else_added": 1175822,
+      "later": 1201879
+    },
+    {
+      "period": "2013-10",
+      "added": 1159564,
+      "updated": 1091227,
+      "read_only": 416714,
+      "read_else_added": 1113519,
+      "later": 1134454
+    },
+    {
+      "period": "2013-11",
+      "added": 1194125,
+      "updated": 1086924,
+      "read_only": 401201,
+      "read_else_added": 1143273,
+      "later": 1164766
+    },
+    {
+      "period": "2013-12",
+      "added": 1372672,
+      "updated": 1307049,
+      "read_only": 459537,
+      "read_else_added": 1301693,
+      "later": 1337496
+    },
+    {
+      "period": "2014-01",
+      "added": 1695005,
+      "updated": 1563724,
+      "read_only": 697253,
+      "read_else_added": 1741689,
+      "later": 1643020
+    },
+    {
+      "period": "2014-02",
+      "added": 1344912,
+      "updated": 1243639,
+      "read_only": 491279,
+      "read_else_added": 1300995,
+      "later": 1321476
+    },
+    {
+      "period": "2014-03",
+      "added": 1454117,
+      "updated": 1342761,
+      "read_only": 534750,
+      "read_else_added": 1403713,
+      "later": 1428220
+    },
+    {
+      "period": "2014-04",
+      "added": 1366419,
+      "updated": 1394985,
+      "read_only": 514908,
+      "read_else_added": 1320972,
+      "later": 1345283
+    },
+    {
+      "period": "2014-05",
+      "added": 1470162,
+      "updated": 1354071,
+      "read_only": 555579,
+      "read_else_added": 1427294,
+      "later": 1454334
+    },
+    {
+      "period": "2014-06",
+      "added": 1410700,
+      "updated": 1305915,
+      "read_only": 538110,
+      "read_else_added": 1375173,
+      "later": 1401126
+    },
+    {
+      "period": "2014-07",
+      "added": 1495066,
+      "updated": 1461843,
+      "read_only": 582877,
+      "read_else_added": 1461459,
+      "later": 1489045
+    },
+    {
+      "period": "2014-08",
+      "added": 1404922,
+      "updated": 1423566,
+      "read_only": 566051,
+      "read_else_added": 1380736,
+      "later": 1408632
+    },
+    {
+      "period": "2014-09",
+      "added": 1263653,
+      "updated": 1268333,
+      "read_only": 510129,
+      "read_else_added": 1227245,
+      "later": 1253905
+    },
+    {
+      "period": "2014-10",
+      "added": 1217706,
+      "updated": 1224714,
+      "read_only": 508643,
+      "read_else_added": 1185540,
+      "later": 1207838
+    },
+    {
+      "period": "2014-11",
+      "added": 1194751,
+      "updated": 1201238,
+      "read_only": 492439,
+      "read_else_added": 1154897,
+      "later": 1176272
+    },
+    {
+      "period": "2014-12",
+      "added": 1327766,
+      "updated": 1357097,
+      "read_only": 561704,
+      "read_else_added": 1265034,
+      "later": 1301281
+    },
+    {
+      "period": "2015-01",
+      "added": 1753625,
+      "updated": 1732961,
+      "read_only": 897338,
+      "read_else_added": 1833526,
+      "later": 1701641
+    },
+    {
+      "period": "2015-02",
+      "added": 1288128,
+      "updated": 1292182,
+      "read_only": 608367,
+      "read_else_added": 1259874,
+      "later": 1279666
+    },
+    {
+      "period": "2015-03",
+      "added": 1312827,
+      "updated": 1352543,
+      "read_only": 653888,
+      "read_else_added": 1297231,
+      "later": 1318084
+    },
+    {
+      "period": "2015-04",
+      "added": 1236928,
+      "updated": 1272163,
+      "read_only": 620602,
+      "read_else_added": 1215666,
+      "later": 1240281
+    },
+    {
+      "period": "2015-05",
+      "added": 1274759,
+      "updated": 1304076,
+      "read_only": 638101,
+      "read_else_added": 1256988,
+      "later": 1279075
+    },
+    {
+      "period": "2015-06",
+      "added": 1250445,
+      "updated": 1288562,
+      "read_only": 639402,
+      "read_else_added": 1231850,
+      "later": 1256553
+    },
+    {
+      "period": "2015-07",
+      "added": 1372908,
+      "updated": 1416897,
+      "read_only": 692342,
+      "read_else_added": 1349692,
+      "later": 1385346
+    },
+    {
+      "period": "2015-08",
+      "added": 1317266,
+      "updated": 1381847,
+      "read_only": 685118,
+      "read_else_added": 1305138,
+      "later": 1338212
+    },
+    {
+      "period": "2015-09",
+      "added": 1188290,
+      "updated": 1231425,
+      "read_only": 605456,
+      "read_else_added": 1161203,
+      "later": 1195068
+    },
+    {
+      "period": "2015-10",
+      "added": 1141796,
+      "updated": 1196974,
+      "read_only": 604311,
+      "read_else_added": 1125393,
+      "later": 1154943
+    },
+    {
+      "period": "2015-11",
+      "added": 1168448,
+      "updated": 1258406,
+      "read_only": 597589,
+      "read_else_added": 1140706,
+      "later": 1174563
+    },
+    {
+      "period": "2015-12",
+      "added": 1344520,
+      "updated": 1491787,
+      "read_only": 691290,
+      "read_else_added": 1298731,
+      "later": 1359425
+    },
+    {
+      "period": "2016-01",
+      "added": 2135657,
+      "updated": 2191212,
+      "read_only": 1209304,
+      "read_else_added": 2334673,
+      "later": 2119003
+    },
+    {
+      "period": "2016-02",
+      "added": 1370944,
+      "updated": 1484531,
+      "read_only": 721245,
+      "read_else_added": 1320834,
+      "later": 1384928
+    },
+    {
+      "period": "2016-03",
+      "added": 1322574,
+      "updated": 1457605,
+      "read_only": 750561,
+      "read_else_added": 1304699,
+      "later": 1358983
+    },
+    {
+      "period": "2016-04",
+      "added": 1211304,
+      "updated": 1365605,
+      "read_only": 708370,
+      "read_else_added": 1202051,
+      "later": 1252992
+    },
+    {
+      "period": "2016-05",
+      "added": 1263657,
+      "updated": 1457938,
+      "read_only": 737496,
+      "read_else_added": 1254342,
+      "later": 1310185
+    },
+    {
+      "period": "2016-06",
+      "added": 1241334,
+      "updated": 1380725,
+      "read_only": 723655,
+      "read_else_added": 1231716,
+      "later": 1285787
+    },
+    {
+      "period": "2016-07",
+      "added": 1265581,
+      "updated": 1435964,
+      "read_only": 767366,
+      "read_else_added": 1276120,
+      "later": 1330785
+    },
+    {
+      "period": "2016-08",
+      "added": 1257484,
+      "updated": 1482119,
+      "read_only": 774029,
+      "read_else_added": 1269044,
+      "later": 1330628
+    },
+    {
+      "period": "2016-09",
+      "added": 1131985,
+      "updated": 1327691,
+      "read_only": 685821,
+      "read_else_added": 1139247,
+      "later": 1189696
+    },
+    {
+      "period": "2016-10",
+      "added": 1095958,
+      "updated": 1328364,
+      "read_only": 686757,
+      "read_else_added": 1113510,
+      "later": 1162454
+    },
+    {
+      "period": "2016-11",
+      "added": 1116719,
+      "updated": 1319318,
+      "read_only": 652378,
+      "read_else_added": 1119191,
+      "later": 1168936
+    },
+    {
+      "period": "2016-12",
+      "added": 1275835,
+      "updated": 1618635,
+      "read_only": 773908,
+      "read_else_added": 1280875,
+      "later": 1354571
+    },
+    {
+      "period": "2017-01",
+      "added": 1541573,
+      "updated": 1852888,
+      "read_only": 1028819,
+      "read_else_added": 1691651,
+      "later": 1631676
+    },
+    {
+      "period": "2017-02",
+      "added": 1152648,
+      "updated": 1433465,
+      "read_only": 723059,
+      "read_else_added": 1220940,
+      "later": 1252541
+    },
+    {
+      "period": "2017-03",
+      "added": 1201199,
+      "updated": 1556227,
+      "read_only": 793319,
+      "read_else_added": 1290913,
+      "later": 1331702
+    },
+    {
+      "period": "2017-04",
+      "added": 1101440,
+      "updated": 1450799,
+      "read_only": 658968,
+      "read_else_added": 1171980,
+      "later": 1203739
+    },
+    {
+      "period": "2017-05",
+      "added": 1085973,
+      "updated": 1456480,
+      "read_only": 696842,
+      "read_else_added": 1161605,
+      "later": 1198736
+    },
+    {
+      "period": "2017-06",
+      "added": 1066116,
+      "updated": 1463448,
+      "read_only": 726942,
+      "read_else_added": 1145271,
+      "later": 1182557
+    },
+    {
+      "period": "2017-07",
+      "added": 1140772,
+      "updated": 1602835,
+      "read_only": 844403,
+      "read_else_added": 1288728,
+      "later": 1333405
+    },
+    {
+      "period": "2017-08",
+      "added": 1042497,
+      "updated": 1546944,
+      "read_only": 795354,
+      "read_else_added": 1194721,
+      "later": 1248619
+    },
+    {
+      "period": "2017-09",
+      "added": 911359,
+      "updated": 1441150,
+      "read_only": 710403,
+      "read_else_added": 1081052,
+      "later": 1123555
+    },
+    {
+      "period": "2017-10",
+      "added": 679611,
+      "updated": 1366863,
+      "read_only": 552267,
+      "read_else_added": 919982,
+      "later": 943945
+    },
+    {
+      "period": "2017-11",
+      "added": 7309,
+      "updated": 27994,
+      "read_only": 6387,
+      "read_else_added": 12700,
+      "later": 12914
+    },
+    {
+      "period": "2017-12",
+      "added": 0,
+      "updated": 0,
+      "read_only": 668,
+      "read_else_added": 668,
+      "later": 668
+    },
+    {
+      "period": "after 2017",
+      "added": 0,
+      "updated": 0,
+      "read_only": 727,
+      "read_else_added": 727,
+      "later": 727
+    }
+  ],
+  "windows": [
+    {
+      "rule": "added",
+      "year": 2013,
+      "reads": 17075371,
+      "users": 368858,
+      "returning_users": 209093
+    },
+    {
+      "rule": "added",
+      "year": 2014,
+      "reads": 16645179,
+      "users": 409882,
+      "returning_users": 278361
+    },
+    {
+      "rule": "added",
+      "year": 2015,
+      "reads": 15649940,
+      "users": 424051,
+      "returning_users": 321793
+    },
+    {
+      "rule": "added",
+      "year": 2016,
+      "reads": 15689032,
+      "users": 474448,
+      "returning_users": 357203
+    },
+    {
+      "rule": "added",
+      "year": 2017,
+      "reads": 10930497,
+      "users": 436081,
+      "returning_users": 370917
+    },
+    {
+      "rule": "updated",
+      "year": 2013,
+      "reads": 15738509,
+      "users": 374429,
+      "returning_users": 215455
+    },
+    {
+      "rule": "updated",
+      "year": 2014,
+      "reads": 16141886,
+      "users": 457946,
+      "returning_users": 322290
+    },
+    {
+      "rule": "updated",
+      "year": 2015,
+      "reads": 16219823,
+      "users": 456356,
+      "returning_users": 348602
+    },
+    {
+      "rule": "updated",
+      "year": 2016,
+      "reads": 17849707,
+      "users": 526153,
+      "returning_users": 402038
+    },
+    {
+      "rule": "updated",
+      "year": 2017,
+      "reads": 15199093,
+      "users": 491679,
+      "returning_users": 418853
+    },
+    {
+      "rule": "read_only",
+      "year": 2013,
+      "reads": 5379577,
+      "users": 290066,
+      "returning_users": 138829
+    },
+    {
+      "rule": "read_only",
+      "year": 2014,
+      "reads": 6553722,
+      "users": 324729,
+      "returning_users": 184713
+    },
+    {
+      "rule": "read_only",
+      "year": 2015,
+      "reads": 7933804,
+      "users": 348592,
+      "returning_users": 223429
+    },
+    {
+      "rule": "read_only",
+      "year": 2016,
+      "reads": 9190890,
+      "users": 383282,
+      "returning_users": 259675
+    },
+    {
+      "rule": "read_only",
+      "year": 2017,
+      "reads": 7537431,
+      "users": 361149,
+      "returning_users": 279199
+    },
+    {
+      "rule": "read_else_added",
+      "year": 2013,
+      "reads": 16381878,
+      "users": 391475,
+      "returning_users": 229307
+    },
+    {
+      "rule": "read_else_added",
+      "year": 2014,
+      "reads": 16244747,
+      "users": 431068,
+      "returning_users": 296391
+    },
+    {
+      "rule": "read_else_added",
+      "year": 2015,
+      "reads": 15475998,
+      "users": 442383,
+      "returning_users": 338002
+    },
+    {
+      "rule": "read_else_added",
+      "year": 2016,
+      "reads": 15846302,
+      "users": 485401,
+      "returning_users": 370865
+    },
+    {
+      "rule": "read_else_added",
+      "year": 2017,
+      "reads": 12180211,
+      "users": 445912,
+      "returning_users": 381924
+    },
+    {
+      "rule": "later",
+      "year": 2013,
+      "reads": 16611425,
+      "users": 369697,
+      "returning_users": 210037
+    },
+    {
+      "rule": "later",
+      "year": 2014,
+      "reads": 16430432,
+      "users": 413463,
+      "returning_users": 281175
+    },
+    {
+      "rule": "later",
+      "year": 2015,
+      "reads": 15682857,
+      "users": 428528,
+      "returning_users": 325571
+    },
+    {
+      "rule": "later",
+      "year": 2016,
+      "reads": 16248948,
+      "users": 480639,
+      "returning_users": 362372
+    },
+    {
+      "rule": "later",
+      "year": 2017,
+      "reads": 12464057,
+      "users": 446545,
+      "returning_users": 379685
+    }
+  ],
+  "missing": [
+    {
+      "field": "language_code",
+      "books": 0.449093,
+      "reads": 0.153794
+    },
+    {
+      "field": "work_id",
+      "books": 0.000222,
+      "reads": 7.6e-05
+    },
+    {
+      "field": "description",
+      "books": 0.174627,
+      "reads": 0.044859
+    },
+    {
+      "field": "series",
+      "books": 0.686792,
+      "reads": 0.452545
+    }
+  ],
+  "languages": [
+    {
+      "code": "eng",
+      "books": 708457,
+      "reads": 69405283
+    },
+    {
+      "code": "en-US",
+      "books": 91452,
+      "reads": 15195552
+    },
+    {
+      "code": "en-GB",
+      "books": 58358,
+      "reads": 3053856
+    },
+    {
+      "code": "spa",
+      "books": 54524,
+      "reads": 898247
+    },
+    {
+      "code": "ita",
+      "books": 50902,
+      "reads": 528819
+    },
+    {
+      "code": "ara",
+      "books": 42978,
+      "reads": 1509176
+    },
+    {
+      "code": "fre",
+      "books": 32046,
+      "reads": 407776
+    },
+    {
+      "code": "ger",
+      "books": 30941,
+      "reads": 420402
+    },
+    {
+      "code": "ind",
+      "books": 27291,
+      "reads": 570657
+    },
+    {
+      "code": "por",
+      "books": 23452,
+      "reads": 305611
+    },
+    {
+      "code": "nl",
+      "books": 17497,
+      "reads": 166945
+    },
+    {
+      "code": "tur",
+      "books": 14238,
+      "reads": 264723
+    },
+    {
+      "code": "per",
+      "books": 11821,
+      "reads": 178338
+    },
+    {
+      "code": "fin",
+      "books": 11611,
+      "reads": 82647
+    },
+    {
+      "code": "gre",
+      "books": 10024,
+      "reads": 102728
+    },
+    {
+      "code": "swe",
+      "books": 9914,
+      "reads": 110974
+    },
+    {
+      "code": "cze",
+      "books": 8564,
+      "reads": 63825
+    },
+    {
+      "code": "en-CA",
+      "books": 7652,
+      "reads": 545628
+    },
+    {
+      "code": "jpn",
+      "books": 7209,
+      "reads": 256638
+    },
+    {
+      "code": "bul",
+      "books": 7105,
+      "reads": 78219
+    },
+    {
+      "code": "other",
+      "books": 74466,
+      "reads": 740053
+    }
+  ],
+  "language_options": [
+    {
+      "option": "english_edition",
+      "works": 609557,
+      "books": 1304406,
+      "reads": 99949377
+    },
+    {
+      "option": "english_or_uncoded",
+      "works": 1285705,
+      "books": 2061843,
+      "reads": 107533351
+    },
+    {
+      "option": "all",
+      "works": 1522486,
+      "books": 2360655,
+      "reads": 112131203
+    }
+  ],
+  "series": {
+    "in_a_series": 0.313208,
+    "in_several_series": 0.02753,
+    "with_position_in_title": 0.564279
+  },
+  "disk": {
+    "raw_bytes": 87995077219,
+    "probe_parquet_bytes": 1600000000,
+    "open_library_bytes": 12739698596,
+    "free_bytes": 111776198656
+  }
+}

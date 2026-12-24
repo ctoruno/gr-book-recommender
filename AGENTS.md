@@ -29,7 +29,7 @@ Folders appear as features create them.
 
 - **Python 3.12**, managed by `uv`: Polars, DuckDB, PyTorch, FAISS, LightGBM, `implicit`, FastAPI
 - **Site:** Node 22.23.4 or later, Astro 7, Starlight, React, TypeScript 6
-- **Compute:** the user's laptop first (Windows 11, Core Ultra 7 268V, 32 GB RAM, 150 GB free disk, no dedicated GPU). Modal is only for GPU runs and hosting the API.
+- **Compute:** the user's laptop first (Windows 11, Core Ultra 7 268V, 32 GB RAM, about 100 GB free disk, no dedicated GPU). Modal is only for GPU runs and hosting the API.
 - **Experiment tracking:** MLflow, for all model training, in a local SQLite database on the laptop. Logs from Modal GPU runs are imported afterwards.
 
 ## Hard rules

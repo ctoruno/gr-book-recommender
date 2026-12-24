@@ -102,7 +102,7 @@ GPU steps are thin Modal wrappers around functions in `src/grbookrec/`. The same
 
 ### Data
 
-- **Raw files** come from the UCSD Book Graph: `goodreads_books.json.gz` (about 2 GB), `goodreads_interactions_dedup.json.gz` (about 11 GB), `goodreads_book_authors.json.gz`, `goodreads_book_works.json.gz`, `goodreads_book_series.json.gz` and `goodreads_book_genres_initial.json.gz`. Review files are not used.
+- **Raw files** come from the UCSD Book Graph and are kept as decompressed JSON in `data/raw/`: `goodreads_books.json` (9 GB), `goodreads_interactions_dedup.json` (78 GB), `goodreads_book_authors.json`, `goodreads_book_works.json`, `goodreads_book_series.json` and `goodreads_book_genres_initial.json`. The dataset host has them as `.json.gz`. `pipelines/download.py` checks them against pinned checksums and fetches missing ones. Review files are not used.
 - **Known fields.** The maintainers' sample interaction has `user_id`, `book_id`, `review_id`, `is_read`, `rating`, `review_text_incomplete`, `date_added`, `date_updated`, `read_at` and `started_at`. Dates are text with a UTC offset, such as `Thu Aug 17 15:15:28 -0700 2017`, and may be empty. Sample books show `ratings_count` and `average_rating` stored as text, and an empty `language_code`.
 - **Memory.** DuckDB and Polars read in a streaming way. Set a DuckDB memory limit and a temporary folder on disk.
 - **Manifest.** Every derived table records the raw file checksums, code version, settings and seed that made it.
@@ -180,6 +180,9 @@ Checked on 2026-12-23:
 - MLflow 3.19.0 runs on the Windows laptop with a SQLite database, and accepts metrics after the fact with their original steps and timestamps.
 - Modal accepts the credentials on the laptop, and the workspace budget is set to $30 a month (confirmed by the user).
 - Pages at `/docs/...`, a home page and `/app` work side by side in one Starlight site. Docs files go in `site/src/content/docs/docs/`.
+- The six raw files match the official archives by CRC-32 and size. Field types, missing values and file sizes are in `site/src/data/data-probe.json`, written by `pipelines/probe.py` (003).
+- DuckDB scans all 228,648,342 interactions on the laptop with a 12 GB memory limit. The fields the probe needs take 1.6 GB as Parquet. The raw files take 88 GB, and the Open Library dump is 12.7 GB, so everything fits in the free disk space (003).
+- The series file has no position for each book. It can only be read from titles, for 56% of the books in a series (003).
 
 Still to verify:
 
@@ -187,13 +190,12 @@ Still to verify:
 |---|---|
 | **Verify:** the hook setting `onFailure` blocks a call when the guard itself fails. The guard and gitleaks run on Windows, and the installed Claude Code (2.1.357) is newer than the 2.1.295 it needs. | 001 |
 | **Verify:** Netlify's built-in skip rule builds the first deploy of a new branch. If it doesn't, always build when `CACHED_COMMIT_REF` equals `COMMIT_REF`. | 024 |
-| **Verify:** field meanings, missing values and file sizes in the dataset | 003 |
 | **Verify:** converting 229M interactions fits in memory and disk | 004 |
 | **Verify:** ALS on the full window A matrix fits in 32 GB | 008 |
 | **Verify:** a CPU-only PyTorch build can be locked for CI and the API, and a CUDA build for GPU runs | 009 |
 | **Verify:** batch size 4,096 fits on the chosen GPU | 011 |
 | **Verify:** 20M ranker rows as `float32` fit in memory for LightGBM and XGBoost | 015 |
-| **Verify:** the Open Library editions dump (about 9 GB) contains cover IDs for most of the catalog | 020 |
+| **Verify:** the Open Library editions dump (12.7 GB) contains cover IDs for most of the catalog | 020 |
 | **Verify:** Modal memory snapshots work with PyTorch, FAISS and LightGBM loaded, and shorten cold starts | 022 |
 | **Verify:** `torch-rechub` models work with a custom softmax loss | 025 |
 

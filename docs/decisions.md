@@ -438,6 +438,13 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Decision:** The site runs only on the laptop until feature 024, which connects it to Netlify. Until then the user reviews it in the local preview, and CI checks that it builds. The branch deploys in D-029 start with that connection.
 - **Rationale:** *TODO: add.*
 
+## D-063: Raw files are kept as decompressed JSON
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** The raw originals are the six decompressed JSON files in `data/raw/`, checked against pinned checksums. The `.json.gz` archives are not kept. The user moves the raw files to private cloud storage after 004 has converted them to Parquet and checked the result.
+- **Rationale:** The user wants to clear disk space on the laptop once the data is in Parquet.
+
 ---
 
 ## Template
