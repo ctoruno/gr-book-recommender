@@ -445,6 +445,34 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Decision:** The raw originals are the six decompressed JSON files in `data/raw/`, checked against pinned checksums. The `.json.gz` archives are not kept. The user moves the raw files to private cloud storage after 004 has converted them to Parquet and checked the result.
 - **Rationale:** The user wants to clear disk space on the laptop once the data is in Parquet.
 
+## D-064: Event time is the later of the read and added dates
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** A read's event time is the later of `read_at` and `date_added`, or `date_added` when `read_at` is missing. Dates count by the calendar day as written. The site discloses the known weakness: about 6% of reads have no `read_at` and were last changed in a later year than they were added, so some of them are dated too early.
+- **Rationale:** *TODO: add.* Recommended after the 003 report and accepted without comment. The reason given with the recommendation: it keeps every read, and no read counts before it was entered, which fits the rule against using future data.
+
+## D-065: Window borders
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** By the event time in D-064, window A runs through 2015-12-31, window B from 2016-01-01 to 2016-12-31, and window C from 2017-01-01 to 2017-10-31. Later reads are not used. This settles the boundaries left open in D-044.
+- **Rationale:** *TODO: add.* Recommended after the 003 report and accepted without comment. The reason given with the recommendation: full years avoid seasonal bias, window B has far more than the 100K users the ranker needs, and the data ends on 2017-11-05, so November is only a fragment.
+
+## D-066: Keep English and unlabeled works
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Keep a work if any of its editions is marked as English, or if none of its editions has a language code. This settles the missing-language rule left open in D-036.
+- **Rationale:** *TODO: add.* Recommended after the 003 report and accepted without comment. The reason given with the recommendation: it keeps 96% of reads instead of 89%, and 98% of the described, unlabeled works with at least 50 reads have a description that looks English in a rough word check.
+
+## D-067: Bulk imports are history, not prediction targets
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Reads added on a day when the same user added at least 20 read books stay in that user's history. In windows B and C they are not used as books to predict.
+- **Rationale:** *TODO: add.* Recommended after the 003 report and accepted without comment. The reason given with the recommendation: predicting them means predicting data entry, not the next book. They are 26% of reads in 2016 and 18% in 2017.
+
 ---
 
 ## Template
