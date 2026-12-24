@@ -95,7 +95,7 @@ GPU steps are thin Modal wrappers around functions in `src/grbookrec/`. The same
 - **Settings** live in `src/grbookrec/config.py`. Names are in `.env.example`. Blank values count as unset (`env_ignore_empty=True`), because a copied `.env.example` is all blanks.
 - **Modal:** run `uv run modal setup` once on the laptop. CI uses `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET` as GitHub secrets. The Modal library reads environment variables, not `.env`.
 - **MLflow:** no account or key. All model training is tracked in `mlflow.db`, a local SQLite database on the laptop. GPU runs on Modal don't contact MLflow: they print metrics as they train and write them to a log file, and a script imports that file on the laptop afterwards. The committed metrics JSON stays the official record.
-- **Netlify:** connected to GitHub in its dashboard. `PUBLIC_API_URL` is set there. It is public by design and never holds a secret.
+- **Netlify:** connected to GitHub in its dashboard, in feature 024. Until then the site is local. `PUBLIC_API_URL` is set there. It is public by design and never holds a secret.
 - **Dataset and Open Library:** no authentication.
 
 ## 6. Components
@@ -149,7 +149,8 @@ Each cutoff has its own catalog, k-core and book aggregates, all built only from
 ### Site
 
 - Pages come from the design document's §0.2 structure, each with a Planned, In progress or Done badge.
-- The decision log page is rendered from `docs/decisions.md`. Netlify's skip rule must therefore watch that file as well as `site/`.
+- The pages teach: a narrative on why each step is done the way it is, written for someone who knows basic machine learning. The decision log stays internal.
+- The site renders nothing from outside `site/`, so Netlify's built-in rule is enough to skip builds that change nothing.
 
 ## 7. Safety design
 
@@ -178,14 +179,14 @@ Checked on 2026-12-23:
 - `torch` 2.16.0 (CPU), `faiss-cpu` 1.16.1 and `implicit` 0.7.3 with NumPy 2.5.5 import and run on the Windows laptop. `implicit` warns that OpenBLAS should use one thread (`OPENBLAS_NUM_THREADS=1`), which matters for 008.
 - MLflow 3.19.0 runs on the Windows laptop with a SQLite database, and accepts metrics after the fact with their original steps and timestamps.
 - Modal accepts the credentials on the laptop, and the workspace budget is set to $30 a month (confirmed by the user).
+- Pages at `/docs/...`, a home page and `/app` work side by side in one Starlight site. Docs files go in `site/src/content/docs/docs/`.
 
 Still to verify:
 
 | Assumption | Feature |
 |---|---|
 | **Verify:** the hook setting `onFailure` blocks a call when the guard itself fails. The guard and gitleaks run on Windows, and the installed Claude Code (2.1.357) is newer than the 2.1.295 it needs. | 001 |
-| **Verify:** pages at `/docs/...` can sit beside a custom home page and `/app` in one Starlight site | 002 |
-| **Verify:** the Netlify skip rule builds the first deploy of a new branch | 002 |
+| **Verify:** Netlify's built-in skip rule builds the first deploy of a new branch. If it doesn't, always build when `CACHED_COMMIT_REF` equals `COMMIT_REF`. | 024 |
 | **Verify:** field meanings, missing values and file sizes in the dataset | 003 |
 | **Verify:** converting 229M interactions fits in memory and disk | 004 |
 | **Verify:** ALS on the full window A matrix fits in 32 GB | 008 |

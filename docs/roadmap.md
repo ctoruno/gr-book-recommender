@@ -10,8 +10,8 @@ Statuses: `done`, `next`, `planned`, `blocked`. Exactly one feature is `next`. E
 |---|---|---|---|---|
 | 000 | workflow-setup | done | This starting kit: agent instructions, guards, plan, roadmap and decision log | `CLAUDE.md` loads `AGENTS.md`, and both rulesets are active on GitHub `[manual]` |
 | 001 | scaffold | done | `grbookrec` package, `config.py`, offline and `live` test setup, CI, MIT license, and a `doctor` command that checks Modal, the dataset host and Open Library | Default tests, lint and type checks pass in CI; a test that opens a network connection fails by default; `doctor` reports each system as ok or names what is missing (`live`) |
-| 002 | docs-site | next | Astro + Starlight site seeded from the design document, status badges, decision log page, Netlify deploys | Site check and build pass with no broken links; the build renders every entry in `docs/decisions.md`; the public URL loads `[manual]` |
-| 003 | data-probe | planned | Raw download with checksums, and a report on schemas, date fields, volume per year, language codes, work IDs and series | The report covers every item in "Answered by a probe" for 003 in `docs/open-questions.md`; a second download never overwrites a file; the committed report holds only schemas and aggregates |
+| 002 | docs-site | done | Astro + Starlight site seeded from the design document, status badges, narrative pages, run locally | Site check and build pass with no broken links |
+| 003 | data-probe | next | Raw download with checksums, and a report on schemas, date fields, volume per year, language codes, work IDs and series | The report covers every item in "Answered by a probe" for 003 in `docs/open-questions.md`; a second download never overwrites a file; the committed report holds only schemas and aggregates |
 
 **Stop after 003.** The user chooses the event-time rule, the A/B/C boundaries and the missing-language rule. Record them in `docs/decisions.md` before 004 starts.
 
@@ -54,7 +54,7 @@ Statuses: `done`, `next`, `planned`, `blocked`. Exactly one feature is `next`. E
 | 021 | api | planned | FastAPI app with `/health`, `/search` and `/recommend`, run locally | Invalid or oversized requests are rejected; rate limiting returns 429; responses contain only the allowed fields |
 | 022 | api-deploy | planned | Public API on Modal, deployed from CI on merge | `/health` and `/recommend` answer on the public URL (`live`); other origins fail the CORS check (`live`); cold and warm latency are recorded |
 | 023 | recommender-page | planned | `/app` page: search, pick 5–7 books, results, feedback buttons, loading and error states | Component tests cover each state against a fake API; the page works with a keyboard and on a phone-sized screen `[manual]` |
-| 024 | demo-launch | planned | Site connected to the API, preset personas, citation and non-commercial notice | A visitor goes from the home page to 10 recommendations on the public site `[manual]`; every page shows the citation and notice |
+| 024 | demo-launch | planned | Site connected to Netlify, with branch deploys, and to the API, preset personas, citation and non-commercial notice | A visitor goes from the home page to 10 recommendations on the public site `[manual]`; every page shows the citation and notice |
 
 ## Phase 5: Neural benchmark
 

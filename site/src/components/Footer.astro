@@ -1,0 +1,35 @@
+---
+import Default from "@astrojs/starlight/components/Footer.astro";
+---
+
+<Default />
+<div data-site-notice>
+  <p>
+    A personal, non-commercial academic project. Not affiliated with Goodreads. The code is on{" "}
+    <a href="https://github.com/ctoruno/gr-book-recommender">GitHub</a>.
+  </p>
+  <p>The data is the UCSD Book Graph. Its authors ask to be cited as:</p>
+  <ul>
+    <li>
+      Mengting Wan and Julian McAuley. “Item Recommendation on Monotonic Behavior Chains.” RecSys
+      2018.
+    </li>
+    <li>
+      Mengting Wan, Rishabh Misra, Ndapa Nakashole and Julian McAuley. “Fine-Grained Spoiler
+      Detection from Large-Scale Review Corpora.” ACL 2019.
+    </li>
+  </ul>
+</div>
+
+<style>
+  div {
+    margin-top: 3rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--sl-color-hairline);
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+  ul {
+    padding-inline-start: 1.25rem;
+  }
+</style>

@@ -1,6 +1,6 @@
 # gr-book-recommender
 
-A two-stage book recommender built on the UCSD Goodreads Book Graph: a two-tower network retrieves candidates, and a learning-to-rank model re-orders them. It is a personal, non-commercial academic project, and it is still being built. See the [roadmap](docs/roadmap.md).
+A two-stage book recommender built on the UCSD Goodreads Book Graph: a two-tower network retrieves candidates, and a learning-to-rank model re-orders them. It is a personal, non-commercial academic project, and it is still being built. The site in this repository explains how it works and why, and the [roadmap](docs/roadmap.md) shows what comes next.
 
 ## Setup
 
@@ -20,6 +20,20 @@ uv run pyright
 ```
 
 The default tests make no network calls.
+
+## Site
+
+The site is in `site/`. It isn't online yet, so you run it on your computer. It needs Node 22.23.4 or later:
+
+```text
+npm ci --prefix site
+npm run check --prefix site
+npm run build --prefix site
+uv run pytest -m site
+npm run preview --prefix site
+```
+
+`preview` serves the finished build. While writing, `npm run dev --prefix site` shows changes as you save.
 
 ## Outside systems
 

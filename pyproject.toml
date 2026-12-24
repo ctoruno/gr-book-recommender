@@ -19,8 +19,11 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["pipelines"]
-addopts = ["--strict-markers", "--import-mode=importlib", "-m", "not live"]
-markers = ["live: contacts real outside systems. Run by hand with `uv run pytest -m live`."]
+addopts = ["--strict-markers", "--import-mode=importlib", "-m", "not live and not site"]
+markers = [
+    "live: contacts real outside systems. Run by hand with `uv run pytest -m live`.",
+    "site: reads the built site. Build it, then run `uv run pytest -m site`.",
+]
 
 [tool.ruff]
 # Read-only. `ruff format` would otherwise rewrite code blocks in Markdown.

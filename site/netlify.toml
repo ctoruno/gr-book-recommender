@@ -1,0 +1,5 @@
+# The base directory, `site`, is set in the Netlify dashboard. With it set,
+# Netlify skips builds by itself when nothing in this folder changed.
+[build]
+command = "npm run build"
+publish = "dist"

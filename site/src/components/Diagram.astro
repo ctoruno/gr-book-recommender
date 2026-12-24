@@ -1,0 +1,64 @@
+---
+// The four steps of one request. Boxes narrow as the list of books gets shorter.
+const steps = [
+  { width: 340, title: "You pick 5–7 books", note: "loved or liked" },
+  { width: 310, title: "Retrieval", note: "the whole catalog → 200 candidates" },
+  { width: 280, title: "Ranking", note: "puts the 200 in a careful order" },
+  { width: 250, title: "Re-ranking", note: "adds variety, keeps 10" },
+  { width: 220, title: "10 recommendations", note: "each with a reason" },
+];
+const [height, gap] = [64, 28];
+---
+
+<svg viewBox={`0 0 360 ${steps.length * (height + gap) - gap + 4}`} role="img" aria-labelledby="diagram-title diagram-text">
+  <title id="diagram-title">How one recommendation is made</title>
+  <desc id="diagram-text">
+    You pick 5 to 7 books. Retrieval narrows the whole catalog to 200 candidates. Ranking puts those
+    200 in a careful order. Re-ranking adds variety and keeps 10. You get 10 recommendations, each
+    with a reason.
+  </desc>
+  {
+    steps.map(({ width, title, note }, i) => {
+      const y = 2 + i * (height + gap);
+      return (
+        <>
+          <rect x={180 - width / 2} y={y} width={width} height={height} rx="8" />
+          <text class="title" x="180" y={y + 27}>{title}</text>
+          <text class="note" x="180" y={y + 47}>{note}</text>
+          {i < steps.length - 1 && (
+            <path d={`M180 ${y + height + 5}v${gap - 11}m-5 -5l5 5l5 -5`} />
+          )}
+        </>
+      );
+    })
+  }
+</svg>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 26rem;
+    margin-inline: auto;
+  }
+  rect {
+    fill: var(--sl-color-accent-low);
+    stroke: var(--sl-color-accent);
+  }
+  path {
+    fill: none;
+    stroke: var(--sl-color-gray-3);
+    stroke-width: 2;
+  }
+  text {
+    text-anchor: middle;
+    fill: var(--sl-color-white);
+  }
+  .title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .note {
+    font-size: 13px;
+  }
+</style>
