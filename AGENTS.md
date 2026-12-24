@@ -30,7 +30,7 @@ Folders appear as features create them.
 - **Python 3.12**, managed by `uv`: Polars, DuckDB, PyTorch, FAISS, LightGBM, `implicit`, FastAPI
 - **Site:** Node 22.23.4 or later, Astro 7, Starlight, React, TypeScript 6
 - **Compute:** the user's laptop first (Windows 11, Core Ultra 7 268V, 32 GB RAM, 150 GB free disk, no dedicated GPU). Modal is only for GPU runs and hosting the API.
-- **Experiment tracking:** Weights & Biases, for the two-tower and neural rankers only
+- **Experiment tracking:** MLflow, for all model training, in a local SQLite database on the laptop. Logs from Modal GPU runs are imported afterwards.
 
 ## Hard rules
 
@@ -98,7 +98,7 @@ If a guard blocks you, don't look for a way around it. Say what was blocked and 
 |---|---|
 | Install | `uv sync` |
 | Default tests (offline) | `uv run pytest` |
-| Live tests | `uv run pytest -m uat` |
+| Live tests | `uv run pytest -m live` |
 | Lint | `uv run ruff check .` |
 | Format check | `uv run ruff format --check .` |
 | Type check | `uv run pyright` |
@@ -113,7 +113,7 @@ The Python commands work from feature 001 and the site commands from feature 002
 - Double quotes; type hints on public functions.
 - Configuration uses `pydantic-settings` in `src/grbookrec/config.py`: `.env` locally, environment variables in production.
 - Specs are `docs/specs/NNN-<name>.md`, and branches are `feature/NNN-<name>`.
-- Live-system tests are marked `uat`.
+- Live-system tests are marked `live`.
 - Default test inputs are a small, seeded, synthetic book graph and fake models. Never record real dataset rows as fixtures.
 - Pipeline steps are scripts with explicit inputs, outputs and a seed. Notebooks are for exploration only and never produce artifacts.
 - **Docs are part of done.** From feature 002 on, a feature isn't ready to hand off until its site page says what was done, the results, and what didn't work.

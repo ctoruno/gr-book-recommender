@@ -7,7 +7,9 @@
 # src/grbookrec/data/ and site/src/data/ must stay tracked.
 /data/
 /artifacts/
-/wandb/
+mlflow.db
+/mlruns/
+/mlartifacts/
 *.parquet
 *.json.gz
 *.csv.gz

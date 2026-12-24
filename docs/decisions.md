@@ -245,7 +245,7 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 ## D-035: Weights & Biases for neural models only
 
 - **Date:** 2026-12-23
-- **Status:** Accepted
+- **Status:** Superseded by D-059
 - **Decision:** Use it for the two-tower and the neural rankers. The committed metrics JSON is the official record.
 - **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: live training curves help when you're new to deep learning.
 
@@ -395,6 +395,27 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Status:** Accepted
 - **Decision:** Host the static site on Netlify and the API on Modal.
 - **Rationale:** From the design document, §4.3: the site loads instantly and never sleeps, while the API scales to zero.
+
+## D-057: Name on the license
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** The MIT license names Carlos A. Toruño Paniagua as the copyright holder.
+- **Rationale:** *TODO: add.*
+
+## D-058: Live-system tests are marked `live`
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Tests against real outside systems are marked `live`, not `uat`. They still run by hand and stay out of the default run.
+- **Rationale:** There is no UAT. The project has a single environment.
+
+## D-059: MLflow for all model training
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** Track all model training with MLflow, in a local SQLite database on the laptop. GPU runs on Modal print metrics as they train and write them to a log file, and a script imports that file into MLflow on the laptop afterwards. The committed metrics JSON stays the official record. This supersedes D-035.
+- **Rationale:** The user doesn't want an extra account.
 
 ---
 

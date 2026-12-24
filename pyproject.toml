@@ -1,0 +1,43 @@
+[project]
+name = "grbookrec"
+version = "0.1.0"
+description = "Hybrid book recommender built on the UCSD Goodreads Book Graph"
+readme = "README.md"
+requires-python = "==3.12.*"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Carlos A. Toruño Paniagua" }]
+dependencies = [
+    "modal>=1.7.1",
+    "pydantic-settings>=2.16.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.6,<0.12"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["pipelines"]
+addopts = ["--strict-markers", "--import-mode=importlib", "-m", "not live"]
+markers = ["live: contacts real outside systems. Run by hand with `uv run pytest -m live`."]
+
+[tool.ruff]
+# Read-only. `ruff format` would otherwise rewrite code blocks in Markdown.
+extend-exclude = ["docs/reference"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pyright]
+include = ["src", "pipelines", "tests"]
+extraPaths = ["pipelines"]
+venvPath = "."
+venv = ".venv"
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
