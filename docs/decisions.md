@@ -431,6 +431,13 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Decision:** The agent commits and pushes only after the user has said that everything seems to work and the feature is marked `done`. Until then the work stays uncommitted on the feature branch. CI and the branch deploy are checked after the push, before the pull request.
 - **Rationale:** *TODO: add.*
 
+## D-062: The site stays local until launch
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** The site runs only on the laptop until feature 024, which connects it to Netlify. Until then the user reviews it in the local preview, and CI checks that it builds. The branch deploys in D-029 start with that connection.
+- **Rationale:** *TODO: add.*
+
 ---
 
 ## Template

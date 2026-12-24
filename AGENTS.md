@@ -19,7 +19,7 @@ It is a one-shot project for a personal academic portfolio, not a production sys
 | `src/grbookrec/` | Shared package, used by training and serving |
 | `pipelines/` | Command-line entry points |
 | `api/` | FastAPI app, deployed on Modal |
-| `site/` | Astro + Starlight site, deployed on Netlify |
+| `site/` | Astro + Starlight site. Local until feature 024 connects it to Netlify. |
 | `tests/acceptance/NNN-<name>/` | Acceptance tests, one folder per feature |
 | `data/` | Local data, gitignored. `data/raw/` is read-only once downloaded. |
 
@@ -122,7 +122,7 @@ The Python commands work from feature 001 and the site commands from feature 002
 - **Metrics come from files.** Pipelines export metrics JSON to `site/src/data/`, the spec lists each file, and the site renders it. Never type a result into a page.
 - **A modeling feature is done when it is correct, reproducible and reported, not when it wins.** Acceptance criteria never require one model to beat another.
 - **Superseding a decision** is the only change allowed to an old entry: its status line, with the user's approval.
-- **Reviewing site work:** the user reviews it locally before anything is committed. The Netlify branch deploy is checked after the push, before the PR.
+- **Reviewing site work:** the user reviews it locally before anything is committed. From feature 024 on, the Netlify branch deploy is also checked after the push, before the PR.
 
 ## Workflow: one feature at a time
 
@@ -140,14 +140,14 @@ Know the whole plan, build one feature, prove it works, stop. Never start the ne
 8. **Hand off and stop.** Report:
    - What changed (files, migrations)
    - How the user can verify it manually, on the laptop
-   - Checks that can only run after the push, such as CI and the branch deploy
+   - Checks that can only run after the push, such as CI and, from 024 on, the branch deploy
    - Skipped: work left undone, and why
    - Unsure: assumptions the user should check
    - Follow-ups discovered
    - The reviewer's verdict
 
    Then stop, with nothing committed. Do not begin the next feature.
-9. **After the user confirms it works.** On the feature branch, mark the feature `done` in `docs/roadmap.md`, mark the next one `next`, and record any non-obvious choice in `docs/decisions.md`. Only then commit and push. Check CI and, for site work, the branch deploy. If one fails, fix it and get the user's confirmation again before the next commit. Then open the PR.
+9. **After the user confirms it works.** On the feature branch, mark the feature `done` in `docs/roadmap.md`, mark the next one `next`, and record any non-obvious choice in `docs/decisions.md`. Only then commit and push. Check CI and, for site work from 024 on, the branch deploy. If one fails, fix it and get the user's confirmation again before the next commit. Then open the PR.
 
 ## Delegating to subagents
 

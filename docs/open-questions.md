@@ -6,7 +6,7 @@ When a question is answered, record the decision in `docs/decisions.md` and remo
 
 | # | Question | Default if unanswered | Needed by |
 |---|---|---|---|
-| Q3 | Is the Netlify account on a credit-based plan or a legacy one? | Assume credit-based | 002 |
+| Q3 | Is the Netlify account on a credit-based plan or a legacy one? | Assume credit-based | 024 |
 | Q4 | Which event-time rule, and which boundaries for windows A, B and C? | None. Decide from the 003 report. | 004 |
 | Q5 | How should books with a missing language code be treated? | None. Decide from the 003 report. | 005 |
 | Q6 | Should experiment settings live in YAML files under `configs/`, checked by Pydantic? The brief puts configuration in `config.py`, while the design document uses YAML. | Yes for experiments. `config.py` keeps paths and secrets. | 008 |

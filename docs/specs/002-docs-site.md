@@ -6,7 +6,7 @@
 
 ## Goal
 
-After this feature, anyone can open a public site that teaches how the recommender is being built and why each step is done that way, and shows which parts are planned, in progress or done. Later features have a page to report on, and the user can review site changes on the laptop before anything is committed.
+After this feature, the project has a site, run locally until launch, that teaches how the recommender is being built and why each step is done that way, and shows which parts are planned, in progress or done. Later features have a page to report on, and the user can review site changes on the laptop before anything is committed.
 
 ## Context
 
@@ -42,7 +42,7 @@ After this feature, anyone can open a public site that teaches how the recommend
 
 - **Status:** `Planned` means nothing on the page is built, `In progress` means some of it is, and `Done` means all of it is. It is set once, in the page's `sidebar.badge`. The sidebar, the page title and the home page all read it from there.
 - **Architecture diagram:** one inline SVG with a text alternative. It needs no Mermaid dependency and no JavaScript.
-- **Footer on every page:** the two dataset citations (Wan & McAuley 2018; Wan et al. 2019), a non-commercial notice, "Not affiliated with Goodreads", and a link to the repository. D-002 asks for the first two, and the site is public from this feature on, so they don't wait for 024.
+- **Footer on every page:** the two dataset citations (Wan & McAuley 2018; Wan et al. 2019), a non-commercial notice, "Not affiliated with Goodreads", and a link to the repository. D-002 asks for the first two.
 - **Glossary and references** are carried over in full, with outdated entries corrected.
 
 ### Narrative
@@ -78,6 +78,7 @@ A sample of the voice, for the page on data:
 
 ## Out of scope
 
+- Connecting the site to Netlify. After 002 was built, the user moved it to 024 (D-062). `site/netlify.toml` is ready for it.
 - A decision log page
 - A journal page
 - The `/app` page and any React code (023)
@@ -107,9 +108,9 @@ Tests live in `tests/acceptance/002-docs-site/`. Those marked `site` need a buil
 
 - **AC9:** Given the default run, `uv run pytest`, then no `site` test is selected. Given `uv run pytest -m site`, then they are.
 - **AC10** `[manual]`, after the push: Open the Actions tab on GitHub. The `python` and `site` jobs are both green.
-- **AC11** `[manual]`, after the push: Connect the repository to Netlify with base directory `site`, and turn on branch deploys for `feature/*`. The branch deploy loads, and its log shows the build was not skipped.
+- **AC11:** Moved to 024 (D-062): the Netlify connection and the first branch deploy.
 - **AC12** `[manual]`: In the local preview, check the home page and two docs pages on a phone-sized screen, in light and dark mode, and with the keyboard only. Text is readable, nothing overflows, and search finds "logQ".
-- **AC13** `[manual]`: After the merge, `https://gr-book-recommender.netlify.app` loads the home page.
+- **AC13:** Moved to 024 (D-062): the public address loads.
 
 ## Safety checks
 
@@ -139,9 +140,9 @@ Checked on 2026-12-23 with a throwaway prototype outside the repository, on the 
 - `/`, `/app/` and `/docs/...` work side by side in one Starlight site. Docs files go in `site/src/content/docs/docs/`, which is Starlight's documented way to use a subpath.
 - A status set in `sidebar.badge` can also be shown beside the page title and on the home page.
 
-To check during implementation:
+To check in 024, when the site is connected:
 
-- Netlify's built-in rule builds the first deploy of a new branch (AC11). Its documentation doesn't say. If it skips that build, a small custom rule fixes it: always build when `CACHED_COMMIT_REF` equals `COMMIT_REF`. That rule worked in a local simulation.
+- Netlify's built-in rule builds the first deploy of a new branch. Its documentation doesn't say. If it skips that build, a small custom rule fixes it: always build when `CACHED_COMMIT_REF` equals `COMMIT_REF`. That rule worked in a local simulation.
 - The name `gr-book-recommender` is free on Netlify. If it isn't, the user picks another.
 - Netlify accepts the Node version in `.nvmrc`.
 
