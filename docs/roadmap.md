@@ -9,8 +9,8 @@ Statuses: `done`, `next`, `planned`, `blocked`. Exactly one feature is `next`. E
 | # | Feature | Status | Delivers | Proven by |
 |---|---|---|---|---|
 | 000 | workflow-setup | done | This starting kit: agent instructions, guards, plan, roadmap and decision log | `CLAUDE.md` loads `AGENTS.md`, and both rulesets are active on GitHub `[manual]` |
-| 001 | scaffold | next | `grbookrec` package, `config.py`, offline and `live` test setup, CI, MIT license, and a `doctor` command that checks Modal, the dataset host and Open Library | Default tests, lint and type checks pass in CI; a test that opens a network connection fails by default; `doctor` reports each system as ok or names what is missing (`live`) |
-| 002 | docs-site | planned | Astro + Starlight site seeded from the design document, status badges, decision log page, Netlify deploys | Site check and build pass with no broken links; the build renders every entry in `docs/decisions.md`; the public URL loads `[manual]` |
+| 001 | scaffold | done | `grbookrec` package, `config.py`, offline and `live` test setup, CI, MIT license, and a `doctor` command that checks Modal, the dataset host and Open Library | Default tests, lint and type checks pass in CI; a test that opens a network connection fails by default; `doctor` reports each system as ok or names what is missing (`live`) |
+| 002 | docs-site | next | Astro + Starlight site seeded from the design document, status badges, decision log page, Netlify deploys | Site check and build pass with no broken links; the build renders every entry in `docs/decisions.md`; the public URL loads `[manual]` |
 | 003 | data-probe | planned | Raw download with checksums, and a report on schemas, date fields, volume per year, language codes, work IDs and series | The report covers every item in "Answered by a probe" for 003 in `docs/open-questions.md`; a second download never overwrites a file; the committed report holds only schemas and aggregates |
 
 **Stop after 003.** The user chooses the event-time rule, the A/B/C boundaries and the missing-language rule. Record them in `docs/decisions.md` before 004 starts.
