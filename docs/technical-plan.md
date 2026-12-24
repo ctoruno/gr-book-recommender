@@ -109,11 +109,11 @@ GPU steps are thin Modal wrappers around functions in `src/grbookrec/`. The same
 
 ### Time windows
 
-| Window | Starting point, until 003 | Used for |
+| Window | Period (D-065) | Used for |
 |---|---|---|
 | A | Through 2015 | Train the two-tower and baselines. Its last two months are for early stopping. |
 | B | 2016 | Train and choose rankers |
-| C | 2017, to the end of the data | Reporting only |
+| C | January to October 2017 | Reporting only |
 
 Each cutoff has its own catalog, k-core and book aggregates, all built only from earlier interactions. The served catalog is works with at least 50 ratings as of the cutoff.
 
