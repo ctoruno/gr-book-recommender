@@ -196,7 +196,7 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 ## D-028: One decision log
 
 - **Date:** 2026-12-23
-- **Status:** Accepted
+- **Status:** Superseded by D-060
 - **Decision:** `docs/decisions.md` is the only source, and the site renders it.
 - **Rationale:** *TODO: add.* Proposed in the kickoff interview and accepted without comment. The reason given with the proposal: two copies would drift apart.
 
@@ -416,6 +416,20 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Status:** Accepted
 - **Decision:** Track all model training with MLflow, in a local SQLite database on the laptop. GPU runs on Modal print metrics as they train and write them to a log file, and a script imports that file into MLflow on the laptop afterwards. The committed metrics JSON stays the official record. This supersedes D-035.
 - **Rationale:** The user doesn't want an extra account.
+
+## D-060: The site teaches, and doesn't publish the decision log
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** The site explains why the project does what it does as a narrative, in the voice of a professor. Later features write their pages in the same voice. The site doesn't render `docs/decisions.md`, which stays the only record of decisions. This supersedes D-028.
+- **Rationale:** The user wasn't planning to publish the decisions, and wants a professor-like narrative on why we do what we do.
+
+## D-061: Nothing is committed before the user confirms
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Decision:** The agent commits and pushes only after the user has said that everything seems to work and the feature is marked `done`. Until then the work stays uncommitted on the feature branch. CI and the branch deploy are checked after the push, before the pull request.
+- **Rationale:** *TODO: add.*
 
 ---
 

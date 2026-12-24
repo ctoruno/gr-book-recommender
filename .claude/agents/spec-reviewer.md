@@ -11,7 +11,7 @@ Do not edit any file, commit, push, or call a live service.
 ## Steps
 
 1. Read the spec and `AGENTS.md`.
-2. Run `git diff main...<branch>` and read the changed files.
+2. Confirm the branch is checked out. The work under review is normally uncommitted, so run `git diff --merge-base origin/main` and `git status --short`, and read every changed and untracked file.
 3. Run the offline checks on the branch, using the commands in `AGENTS.md`.
 4. For each acceptance criterion, find the test that proves it and the code that satisfies it. A test that passes without exercising the criterion does not count.
 5. Check the diff against the spec's "Out of scope" section and the rules in `AGENTS.md`.

@@ -1,0 +1,28 @@
+---
+// The docs pages in sidebar order, each with the status from its frontmatter.
+import { Badge } from "@astrojs/starlight/components";
+import { getEntry } from "astro:content";
+
+const { pages } = Astro.props as { pages: string[] };
+const entries = await Promise.all(
+  pages.map(async (page) => {
+    const entry = await getEntry("docs", `docs/${page}`);
+    if (!entry) throw new Error(`No docs page called ${page}`);
+    return entry;
+  }),
+);
+---
+
+<ul>
+  {
+    entries.map(({ id, data }) => (
+      <li>
+        <a href={`/${id}/`}>
+          {data.title} {data.sidebar.badge && <Badge {...data.sidebar.badge} />}
+        </a>
+        <br />
+        {data.description}
+      </li>
+    ))
+  }
+</ul>

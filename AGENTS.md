@@ -13,7 +13,7 @@ It is a one-shot project for a personal academic portfolio, not a production sys
 | `docs/roadmap.md` | Feature order and status. Start here. |
 | `docs/technical-plan.md` | Architecture and context. Not a task list. |
 | `docs/specs/` | One spec per feature, from `_template.md` |
-| `docs/decisions.md` | Decision log, the only source. The site renders it. |
+| `docs/decisions.md` | Decision log, the only source. Internal: the site doesn't show it. |
 | `docs/open-questions.md` | Unanswered questions, by who answers |
 | `docs/reference/` | Original attachments, read-only. Background only: where they disagree with `docs/decisions.md` or `docs/technical-plan.md`, those win. |
 | `src/grbookrec/` | Shared package, used by training and serving |
@@ -104,7 +104,9 @@ If a guard blocks you, don't look for a way around it. Say what was blocked and 
 | Type check | `uv run pyright` |
 | Site: install | `npm ci --prefix site` |
 | Site: preview locally | `npm run dev --prefix site` |
+| Site: preview the finished build, with search | `npm run preview --prefix site` |
 | Site: check and build | `npm run check --prefix site`, then `npm run build --prefix site` |
+| Site tests, after a build | `uv run pytest -m site` |
 
 The Python commands work from feature 001 and the site commands from feature 002. Commands must work on Windows natively, so write scripts in Python, not shell.
 
@@ -120,11 +122,13 @@ The Python commands work from feature 001 and the site commands from feature 002
 - **Metrics come from files.** Pipelines export metrics JSON to `site/src/data/`, the spec lists each file, and the site renders it. Never type a result into a page.
 - **A modeling feature is done when it is correct, reproducible and reported, not when it wins.** Acceptance criteria never require one model to beat another.
 - **Superseding a decision** is the only change allowed to an old entry: its status line, with the user's approval.
-- **Reviewing site work before the PR:** push the feature branch and use its Netlify branch deploy.
+- **Reviewing site work:** the user reviews it locally before anything is committed. The Netlify branch deploy is checked after the push, before the PR.
 
 ## Workflow: one feature at a time
 
 Know the whole plan, build one feature, prove it works, stop. Never start the next feature in the same run.
+
+**Never commit or push before step 9.** Until the user has said the feature works and it is marked `done`, all work stays uncommitted on the feature branch. Approving a spec or a plan is not permission to commit.
 
 1. **Orient.** Read `docs/roadmap.md`. Work only on the feature marked `next`, or the one the user names. Read `docs/technical-plan.md` for context, not as a task list.
 2. **Check the spec.** The feature needs `docs/specs/NNN-<name>.md` with `Status: Approved`. If it is missing or `Draft`, write or refine it from `docs/specs/_template.md`, then stop and ask for approval.
@@ -135,14 +139,15 @@ Know the whole plan, build one feature, prove it works, stop. Never start the ne
 7. **Independent review.** Run the `spec-reviewer` subagent, giving it only the spec path and the branch name. Do not pass it your plan, reasoning, or summary. Fix any `Verdict: fail` before handing off, or explain why it is wrong.
 8. **Hand off and stop.** Report:
    - What changed (files, migrations)
-   - How the user can verify it manually
+   - How the user can verify it manually, on the laptop
+   - Checks that can only run after the push, such as CI and the branch deploy
    - Skipped: work left undone, and why
    - Unsure: assumptions the user should check
    - Follow-ups discovered
    - The reviewer's verdict
 
-   Then stop. Do not begin the next feature.
-9. **After the user confirms it works.** On the feature branch, mark the feature `done` in `docs/roadmap.md`, mark the next one `next`, and record any non-obvious choice in `docs/decisions.md`. Then open the PR.
+   Then stop, with nothing committed. Do not begin the next feature.
+9. **After the user confirms it works.** On the feature branch, mark the feature `done` in `docs/roadmap.md`, mark the next one `next`, and record any non-obvious choice in `docs/decisions.md`. Only then commit and push. Check CI and, for site work, the branch deploy. If one fails, fix it and get the user's confirmation again before the next commit. Then open the PR.
 
 ## Delegating to subagents
 

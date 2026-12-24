@@ -1,0 +1,18 @@
+---
+// The page's status, set once in its `sidebar.badge`, shown under the title too.
+import { Badge } from "@astrojs/starlight/components";
+import Default from "@astrojs/starlight/components/PageTitle.astro";
+
+const badge = Astro.locals.starlightRoute.entry.data.sidebar.badge;
+---
+
+<Default />
+{badge && <p data-page-status={badge.text}>Status: <Badge {...badge} /></p>}
+
+<style>
+  p {
+    margin-top: 0.5rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+</style>
