@@ -37,11 +37,5 @@ Draft for P1:
 
 | # | Question | Feature |
 |---|---|---|
-| V1 | How often is each date field missing, out of order or implausible, among rows with `is_read` true? | 003 |
-| V2 | How common are bulk imports, where one user adds many books in a day? | 003 |
-| V3 | How many reads fall in each year under each candidate event-time rule? | 003 |
-| V4 | What share of books has no `language_code`, `work_id`, description or series? | 003 |
-| V5 | Do the series records give a usable reading order? | 003 |
-| V6 | How large are the raw and Parquet files, and do they fit with the Open Library dump in 150 GB? | 003 |
 | V7 | Can `torch-rechub` models train with a softmax loss over each user's candidates? | 025 |
 | V8 | How long does one neural trial take, and what will the benchmark cost? | 025 |

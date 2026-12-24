@@ -1,0 +1,321 @@
+---
+title: The data
+description: Turning millions of messy shelves into something a model can learn from, without letting it see the future.
+sidebar:
+  badge:
+    text: In progress
+    variant: caution
+---
+
+import DataTable from "../../../components/DataTable.astro";
+import probe from "../../../data/data-probe.json";
+
+export const percent = (value) => `${(value * 100).toFixed(0)}%`;
+export const gigabytes = (value) => `${(value / 1e9).toFixed(1)} GB`;
+export const millions = (value) => `${(value / 1e6).toFixed(0)} million`;
+export const field = Object.fromEntries(probe.dates.fields.map((row) => [row.field, row]));
+export const gap = Object.fromEntries(probe.missing.map((row) => [row.field, row]));
+export const option = Object.fromEntries(probe.language_options.map((row) => [row.option, row]));
+export const bulk = probe.bulk_imports[0];
+export const file = Object.fromEntries(probe.files.map((row) => [row.file, row]));
+export const rules = {
+  added: "Added",
+  updated: "Updated",
+  read_only: "Read only",
+  read_else_added: "Read, else added",
+  later: "Later of the two",
+};
+export const ruleColumns = Object.entries(rules).map(([key, label]) => ({
+  key,
+  label,
+  format: "count",
+}));
+export const byYear = (key) =>
+  [...new Set(probe.windows.map((row) => row.year))].map((year) => ({
+    year,
+    ...Object.fromEntries(
+      probe.windows.filter((row) => row.year === year).map((row) => [row.rule, row[key]]),
+    ),
+  }));
+
+It is tempting to treat data preparation as the chore before the interesting part. In a recommender, it is where most of the interesting mistakes are made. Almost every decision on this page changes what the model believes a "reader" and a "book" are.
+
+## Getting 229 million rows onto a laptop
+
+The dataset comes as compressed text files, where every record repeats the name of every field. That is easy to read and painfully slow to search: each question means parsing all the text again.
+
+We could load it into a database server, but we will write this data once and never update it, so a server would be machinery without a purpose. Instead we will convert it to Parquet, a format that stores each column separately and compressed. Asking "how many books were read in 2015?" then touches two columns instead of all of them. The price is one long conversion at the start, done in small pieces so that it fits in memory.
+
+The original files are never changed. If we make a mistake, and we will, we can always start again from the same place. To be sure it is the same place, we keep a checksum of each file: a short fingerprint that changes if a single character does.
+
+<DataTable
+  caption="The six files we use, decompressed."
+  columns={[
+    { key: "file", label: "File" },
+    { key: "bytes", label: "Size", format: "gigabytes" },
+    { key: "rows", label: "Rows", format: "count" },
+  ]}
+  rows={probe.files}
+/>
+
+<details>
+<summary>Their checksums</summary>
+
+<DataTable
+  caption="SHA-256 of each decompressed file."
+  columns={[
+    { key: "file", label: "File" },
+    { key: "sha256", label: "SHA-256" },
+  ]}
+  rows={probe.files}
+/>
+
+</details>
+
+Together they take {gigabytes(probe.disk.raw_bytes)}. Later we will add a file from Open Library, to find book covers, and that is another {gigabytes(probe.disk.open_library_bytes)}. The laptop had {gigabytes(probe.disk.free_bytes)} free when we measured, so there is room for all of it.
+
+We can already see what Parquet will save. To measure what follows, we copied the few interaction fields we needed into a temporary Parquet file. It takes {gigabytes(probe.disk.probe_parquet_bytes)}, against {gigabytes(file["goodreads_interactions_dedup.json"].bytes)} for the original. The final table will hold different fields, so expect a different size, but not a different story.
+
+<details>
+<summary>Every field in every file, and how often it is empty</summary>
+
+<DataTable
+  caption="Types are as stored. Numbers are often stored as text."
+  columns={[
+    { key: "field", label: "Field" },
+    { key: "file", label: "File" },
+    { key: "type", label: "Type" },
+    { key: "empty", label: "Empty", format: "percent" },
+  ]}
+  rows={probe.schemas}
+/>
+
+</details>
+
+## What is a book?
+
+*Pride and Prejudice* has hundreds of editions, and Goodreads gives each its own record. If we keep them separate, two bad things happen. The evidence for one novel is scattered over hundreds of weak signals. And the model discovers that the paperback is wonderfully similar to the hardcover, and recommends one to people who finished the other.
+
+So we will merge editions into *works* before anything else, and recommend works. We lose the differences between editions, such as a celebrated new translation. For our purpose that is a fair trade.
+
+We will also keep only books in English, since that is the language of the demo. Many records don't say what language they are in, and [further down](#what-language-is-a-book-with-no-language) we look at how many, before choosing a rule.
+
+## What does it mean to like a book?
+
+Nobody in this dataset pressed a button saying "recommend me more of this". We have to infer it, and there are three candidates:
+
+- **Any shelf counts.** This gives the most data, but it includes the "to read" shelf, where good intentions go to rest.
+- **Only high ratings count.** This is the clearest signal, but many people read without rating, and we would discard all of them.
+- **Reading counts.** Somebody chose the book and finished it.
+
+We take the middle road: a book counts when it was read, and the rating, if there is one, says how strongly. The weakness is that some people finish books they dislike, which is why we keep the rating close at hand. This kind of evidence is called [implicit feedback](/docs/glossary/#implicit-feedback).
+
+We will then set aside readers and books with fewer than five such signals, because a model can learn little from one lonely data point. Removing a reader can push a book below five, and the other way round, so we repeat until nothing changes. Raising the bar would make our scores look better, but only by excusing us from the hard cases.
+
+## Cutting time into three
+
+Here is the shuffle problem again, more slowly. Suppose we shuffle all the reads and hide a fifth of them for testing. It is the first thing most of us learn to do, and here it would quietly ruin the experiment. The model would train on what a reader did in 2017, and then be asked to "predict" what they did in 2016. It would look brilliant, because it had already seen the future. So we cut by date instead: learn from the past, test on what came after.
+
+Two pieces, past and future, would be enough for one model. We have two, and the second learns from the output of the first. If both learned from the same period, the ranking model would see retrieval at its most confident, on books it had already memorized, and would trust it far too much. So we need three windows:
+
+| Window | What it is for |
+|---|---|
+| **A**, the earliest | Teaching the retrieval model |
+| **B**, the next | Teaching the ranking models, and choosing between them |
+| **C**, the last | Reporting the final result, and nothing else |
+
+Window C deserves its strictness. Every time we look at a test score and change something because of it, the test becomes a little more like training. So no choice may depend on window C. We will only report it.
+
+The cost is that the retrieval model never learns from the most recent years. It will meet books in window C that did not exist when it was trained, just as a real system would.
+
+## The future leaks in through the side door
+
+Cutting the reads by date is not enough. The dataset also tells us each book's average rating and number of ratings, and it is natural to use them. But those numbers were collected at the end, in 2017. A model that sees them in 2015 knows which books are going to be hits.
+
+So we won't use them as inputs. Every count, average and filter will be recomputed from what was known before the window starts, including the list of books we are allowed to recommend. It means building most tables several times, once for each cutoff.
+
+There is one exception, and you should know about it. Readers' shelves also give each book its tags, such as "cozy mystery" or "space opera". They exist only as they stood in late 2017, so we can't rebuild them for an earlier date. We could throw them away, but they describe books in a way nothing else does. We will keep them, and report every main result both with and without them, so you can judge how much they matter.
+
+## When was a book read?
+
+All of this assumes we know when somebody read a book. The dataset offers four dates: when the book was added to a shelf, when the record last changed, when the reader says they started, and when they say they finished. We could pick the most convenient one and move on. Instead, we measured all four over {millions(probe.dates.reads)} reads.
+
+<DataTable
+  caption="Problems with each date, as a share of all reads. The last column counts dates later than the newest change in the whole dataset."
+  columns={[
+    { key: "field", label: "Date" },
+    { key: "missing", label: "Missing", format: "percent" },
+    { key: "unparsed", label: "Unreadable", format: "percent" },
+    { key: "before_2007", label: "Before 2007", format: "percent" },
+    { key: "after_last_update", label: "In the future", format: "percent" },
+  ]}
+  rows={probe.dates.fields}
+/>
+
+The good news is that the dates are tidy. Every one that is present can be read, and very few are absurd. The bad news is in the first column. The date we want most, the day the reader finished, is missing for {percent(field.read_at.missing)} of reads.
+
+Dates can also contradict each other:
+
+<DataTable
+  caption="How often two dates come in a surprising order, as a share of all reads."
+  columns={[
+    { key: "order", label: "Order" },
+    { key: "share", label: "Reads", format: "percent" },
+  ]}
+  rows={Object.entries(probe.dates.order).map(([order, share]) => ({ order, share }))}
+  names={{
+    started_after_read: "Started after finishing",
+    added_after_updated: "Added after the last change",
+    read_after_updated: "Finished after the last change",
+    read_before_added: "Finished before it was added",
+  }}
+/>
+
+The last row is not an error. It is somebody joining Goodreads and entering the books they read years ago. It matters all the same, because a recommender working in those earlier years could not have known.
+
+So what can we say about the reads with no finishing date? The true day is probably somewhere between the day the book was added and the day the record last changed. Often those are the same day, and then there is little left to argue about, except that the reader may have finished long before telling anyone.
+
+<DataTable
+  caption="Reads without a usable finishing date: the distance between the day added and the day last changed."
+  columns={[
+    { key: "gap", label: "The two days are" },
+    { key: "share", label: "Of these reads", format: "percent" },
+  ]}
+  rows={["same_day", "same_year", "different_year"].map((gap) => ({
+    gap,
+    share: probe.uncertainty[gap],
+  }))}
+  names={{
+    same_day: "the same",
+    same_year: "in the same year",
+    different_year: "in different years",
+  }}
+/>
+
+### The day someone read twenty books
+
+Some days look impossible. A reader discovers Goodreads, spends an evening ticking off everything they remember, and the dataset records a lifetime of reading on one Tuesday.
+
+<DataTable
+  caption="Days on which one person added many books they had read."
+  columns={[
+    { key: "books_in_a_day", label: "Books added in a day, at least" },
+    { key: "reads", label: "Share of all reads", format: "percent" },
+    { key: "users", label: "Readers with such a day", format: "percent" },
+    { key: "with_read_at", label: "Of these reads, with a finishing date", format: "percent" },
+  ]}
+  rows={probe.bulk_imports}
+/>
+
+This was the surprise. We expected a curiosity and found a habit: {percent(bulk.reads)} of all reads were added on a day with at least {bulk.books_in_a_day} of them. Only {percent(bulk.with_read_at)} of those carry a finishing date, so for most of them we know the day of the ticking and nothing about the day of the reading. The taste is real. The timing is not.
+
+### Five ways to choose one date
+
+We have to give each read a single date, and there are five reasonable ways to do it:
+
+- **Added** uses the day the book was added. It is always there, but a book added as "to read" in 2014 and finished in 2017 would count as 2014, when nobody knew it would be read.
+- **Updated** uses the last change. By then the read had certainly happened, but correcting a typo in a review moves the read by years.
+- **Read only** uses the finishing date and drops every read without one. It is the most faithful, and the most expensive.
+- **Read, else added** uses the finishing date when there is one, and the day added otherwise. It keeps everything, and mixes two meanings in one column.
+- **Later of the two** takes whichever came last, finishing or adding. It asks when the read became visible, not when it took place. Without a finishing date, it falls back on the day added, with the same weakness as the first.
+
+Here is what each rule does to the calendar:
+
+<DataTable
+  caption={`Reads per year under each rule. The newest change in the data is from ${probe.dates.last_update}.`}
+  columns={[{ key: "period", label: "Year" }, ...ruleColumns]}
+  rows={probe.reads_per_year}
+/>
+
+<details>
+<summary>The same, by month</summary>
+
+<DataTable
+  caption="Reads per month under each rule."
+  columns={[{ key: "period", label: "Month" }, ...ruleColumns]}
+  rows={probe.reads_per_month}
+/>
+
+</details>
+
+Volume alone doesn't make a good window. To test a recommendation we need people with a past and a future: at least five earlier reads to learn from, and at least one read in the window to predict.
+
+<DataTable
+  caption="Everyone with at least one read in the year."
+  columns={[{ key: "year", label: "Year" }, ...ruleColumns]}
+  rows={byYear("users")}
+/>
+
+<DataTable
+  caption="Those who also had at least five reads before the year began."
+  columns={[{ key: "year", label: "Year" }, ...ruleColumns]}
+  rows={byYear("returning_users")}
+/>
+
+These tables include 2017, which will probably fall in window C. Counting how many reads it holds is fair, since we can't draw a border without knowing what lies on each side. No model has been near it.
+
+We have not chosen yet. The rule comes first, and then the borders between A, B and C.
+
+## What language is a book with no language?
+
+We want books in English, so we asked each record for its language. {percent(gap.language_code.books)} of them had no answer.
+
+<DataTable
+  caption="How often a field is missing. The second column gives each book the weight of its reads."
+  columns={[
+    { key: "field", label: "Field" },
+    { key: "books", label: "Of books", format: "percent" },
+    { key: "reads", label: "Of reads", format: "percent" },
+  ]}
+  rows={probe.missing}
+  names={{
+    language_code: "Language",
+    work_id: "Work",
+    description: "Description",
+    series: "Series",
+  }}
+/>
+
+Compare the two columns. The gaps are mostly in books that few people read, so the same problem looks much smaller when we count reads. It is a useful habit: before worrying about a missing value, ask how much of the data depends on it.
+
+<details>
+<summary>The most common language codes</summary>
+
+<DataTable
+  caption="As written in the files. English appears under several codes."
+  columns={[
+    { key: "code", label: "Code" },
+    { key: "books", label: "Books", format: "count" },
+    { key: "reads", label: "Reads", format: "count" },
+  ]}
+  rows={probe.languages}
+  names={{ other: "All others" }}
+/>
+
+</details>
+
+Merging editions helps, because one labeled edition can speak for the whole work. After that, there are three rules to choose from:
+
+<DataTable
+  caption="What each language rule would keep, before any other filter."
+  columns={[
+    { key: "option", label: "Keep a work if" },
+    { key: "works", label: "Works", format: "count" },
+    { key: "books", label: "Editions", format: "count" },
+    { key: "reads", label: "Reads", format: "count" },
+  ]}
+  rows={probe.language_options}
+  names={{
+    english_edition: "an edition is marked as English",
+    english_or_uncoded: "an edition is marked as English, or none has a language",
+    all: "always",
+  }}
+/>
+
+The first rule is clean and loses {percent(1 - option.english_edition.reads / option.all.reads)} of the reads, some of them probably of English books. The second gets many of those back, and lets in books in other languages that nobody labeled. The third ignores the question. This choice is still open too.
+
+## What the files could not tell us
+
+We hoped the series file would give us the reading order, so that someone who finished the second book could be offered the third. It doesn't. It lists the series and how many books each has, but not which comes first. The only trace is in the titles, in endings such as "(Name of the Series, #2)", and just {percent(probe.series.with_position_in_title)} of the books in a series have one. In all, {percent(probe.series.in_a_series)} of books belong to a series, and {percent(probe.series.in_several_series)} belong to several. Any feature that continues a series will have to live with those gaps.
+
+Once we know who read what, and when, we can start guessing what they will read next. Continue with [retrieval](/docs/retrieval/).

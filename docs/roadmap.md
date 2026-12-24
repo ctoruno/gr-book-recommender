@@ -11,7 +11,7 @@ Statuses: `done`, `next`, `planned`, `blocked`. Exactly one feature is `next`. E
 | 000 | workflow-setup | done | This starting kit: agent instructions, guards, plan, roadmap and decision log | `CLAUDE.md` loads `AGENTS.md`, and both rulesets are active on GitHub `[manual]` |
 | 001 | scaffold | done | `grbookrec` package, `config.py`, offline and `live` test setup, CI, MIT license, and a `doctor` command that checks Modal, the dataset host and Open Library | Default tests, lint and type checks pass in CI; a test that opens a network connection fails by default; `doctor` reports each system as ok or names what is missing (`live`) |
 | 002 | docs-site | done | Astro + Starlight site seeded from the design document, status badges, narrative pages, run locally | Site check and build pass with no broken links |
-| 003 | data-probe | next | Raw download with checksums, and a report on schemas, date fields, volume per year, language codes, work IDs and series | The report covers every item in "Answered by a probe" for 003 in `docs/open-questions.md`; a second download never overwrites a file; the committed report holds only schemas and aggregates |
+| 003 | data-probe | done | Raw download with checksums, and a report on schemas, date fields, volume per year, language codes, work IDs and series | The report covers every item in "Answered by a probe" for 003 in `docs/open-questions.md`; a second download never overwrites a file; the committed report holds only schemas and aggregates |
 
 **Stop after 003.** The user chooses the event-time rule, the A/B/C boundaries and the missing-language rule. Record them in `docs/decisions.md` before 004 starts.
 
@@ -19,7 +19,7 @@ Statuses: `done`, `next`, `planned`, `blocked`. Exactly one feature is `next`. E
 
 | # | Feature | Status | Delivers | Proven by |
 |---|---|---|---|---|
-| 004 | ingest | planned | Raw JSON converted to Parquet on the laptop, with a data manifest | Converted synthetic files match their source rows and types; row counts match the probe on real data (`live`); peak memory stays under 24 GB `[manual]` |
+| 004 | ingest | next | Raw JSON converted to Parquet on the laptop, with a data manifest | Converted synthetic files match their source rows and types; row counts match the probe on real data (`live`); peak memory stays under 24 GB `[manual]` |
 | 005 | clean | planned | Editions collapsed into works, normalized tags, English filter, positives | Two editions of one work become one work; to-read shelving is never a positive; removed shelves never appear as tags; the book file's rating snapshots never reach the output tables |
 | 006 | temporal-split | planned | Windows A, B and C, plus catalog, k-core and book aggregates as of each cutoff | Changing any interaction after a cutoff leaves every table for that cutoff unchanged; loading window C outside a reporting run raises an error |
 | 007 | evaluation-harness | planned | Recall@k, NDCG@k, MRR, coverage, bootstrap intervals, slices, metrics export, site results table, popularity baseline | Metrics match hand-computed examples; users with no hit score zero; exported JSON passes its schema and renders on the site |

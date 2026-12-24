@@ -1,0 +1,65 @@
+---
+// A table filled from exported JSON. The first column holds the row headings.
+interface Column {
+  key: string;
+  label: string;
+  format?: "count" | "percent" | "gigabytes";
+}
+interface Props {
+  caption: string;
+  columns: Column[];
+  rows: Record<string, string | number | null>[];
+  // Readable names for values such as "read_only".
+  names?: Record<string, string>;
+}
+
+const { caption, columns, rows, names = {} } = Astro.props;
+
+function show(value: string | number | null, format?: Column["format"]): string {
+  if (value === null) return "–";
+  if (typeof value === "string") return names[value] ?? value;
+  if (format === "count") return value.toLocaleString("en-US");
+  if (format === "gigabytes") return `${(value / 1e9).toFixed(1)} GB`;
+  if (format === "percent") {
+    return value > 0 && value < 0.001 ? "under 0.1%" : `${(value * 100).toFixed(1)}%`;
+  }
+  return String(value);
+}
+---
+
+<table>
+  <caption>{caption}</caption>
+  <thead>
+    <tr>{columns.map(({ label }) => <th scope="col">{label}</th>)}</tr>
+  </thead>
+  <tbody>
+    {
+      rows.map((row) => (
+        <tr>
+          {columns.map(({ key, format }, index) =>
+            index === 0 ? (
+              <th scope="row">{show(row[key], format)}</th>
+            ) : (
+              <td>{show(row[key], format)}</td>
+            ),
+          )}
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style>
+  caption {
+    text-align: start;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  tbody th {
+    font-weight: normal;
+    text-align: start;
+  }
+  td {
+    font-variant-numeric: tabular-nums;
+  }
+</style>

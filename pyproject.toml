@@ -8,6 +8,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Carlos A. Toruño Paniagua" }]
 dependencies = [
+    "duckdb>=2.0.1",
     "modal>=1.7.1",
     "pydantic-settings>=2.16.4",
 ]
