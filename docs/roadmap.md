@@ -2,15 +2,15 @@
 
 Statuses: `done`, `next`, `planned`, `blocked`. Exactly one feature is `next`. Each feature needs an approved spec in `docs/specs/` before any code, except 000.
 
-"Proven by" lists the main check. Everything runs offline on the synthetic book graph unless marked `uat` (live system) or `[manual]`. No check requires one model to beat another (D-008).
+"Proven by" lists the main check. Everything runs offline on the synthetic book graph unless marked `live` (live system) or `[manual]`. No check requires one model to beat another (D-008).
 
 ## Phase 0: Foundation
 
 | # | Feature | Status | Delivers | Proven by |
 |---|---|---|---|---|
 | 000 | workflow-setup | done | This starting kit: agent instructions, guards, plan, roadmap and decision log | `CLAUDE.md` loads `AGENTS.md`, and both rulesets are active on GitHub `[manual]` |
-| 001 | scaffold | next | `grbookrec` package, `config.py`, offline and `uat` test setup, CI, MIT license, and a `doctor` command that checks Modal, W&B, the dataset host and Open Library | Default tests, lint and type checks pass in CI; a test that opens a network connection fails by default; `doctor` reports each system as ok or names what is missing (`uat`) |
-| 002 | docs-site | planned | Astro + Starlight site seeded from the design document, status badges, decision log page, Netlify deploys | Site check and build pass with no broken links; the build renders every entry in `docs/decisions.md`; the public URL loads `[manual]` |
+| 001 | scaffold | done | `grbookrec` package, `config.py`, offline and `live` test setup, CI, MIT license, and a `doctor` command that checks Modal, the dataset host and Open Library | Default tests, lint and type checks pass in CI; a test that opens a network connection fails by default; `doctor` reports each system as ok or names what is missing (`live`) |
+| 002 | docs-site | next | Astro + Starlight site seeded from the design document, status badges, decision log page, Netlify deploys | Site check and build pass with no broken links; the build renders every entry in `docs/decisions.md`; the public URL loads `[manual]` |
 | 003 | data-probe | planned | Raw download with checksums, and a report on schemas, date fields, volume per year, language codes, work IDs and series | The report covers every item in "Answered by a probe" for 003 in `docs/open-questions.md`; a second download never overwrites a file; the committed report holds only schemas and aggregates |
 
 **Stop after 003.** The user chooses the event-time rule, the A/B/C boundaries and the missing-language rule. Record them in `docs/decisions.md` before 004 starts.
@@ -19,11 +19,11 @@ Statuses: `done`, `next`, `planned`, `blocked`. Exactly one feature is `next`. E
 
 | # | Feature | Status | Delivers | Proven by |
 |---|---|---|---|---|
-| 004 | ingest | planned | Raw JSON converted to Parquet on the laptop, with a data manifest | Converted synthetic files match their source rows and types; row counts match the probe on real data (`uat`); peak memory stays under 24 GB `[manual]` |
+| 004 | ingest | planned | Raw JSON converted to Parquet on the laptop, with a data manifest | Converted synthetic files match their source rows and types; row counts match the probe on real data (`live`); peak memory stays under 24 GB `[manual]` |
 | 005 | clean | planned | Editions collapsed into works, normalized tags, English filter, positives | Two editions of one work become one work; to-read shelving is never a positive; removed shelves never appear as tags; the book file's rating snapshots never reach the output tables |
 | 006 | temporal-split | planned | Windows A, B and C, plus catalog, k-core and book aggregates as of each cutoff | Changing any interaction after a cutoff leaves every table for that cutoff unchanged; loading window C outside a reporting run raises an error |
 | 007 | evaluation-harness | planned | Recall@k, NDCG@k, MRR, coverage, bootstrap intervals, slices, metrics export, site results table, popularity baseline | Metrics match hand-computed examples; users with no hit score zero; exported JSON passes its schema and renders on the site |
-| 008 | als-baseline | planned | Implicit ALS trained on window A, with fold-in for user histories | ALS recovers planted groups in the synthetic graph; a rerun with the same seed gives the same metrics |
+| 008 | als-baseline | planned | Implicit ALS trained on window A, with fold-in for user histories, tracked in MLflow | ALS recovers planted groups in the synthetic graph; a rerun with the same seed gives the same metrics |
 | 009 | text-embeddings | planned | Cached description embeddings and the content kNN baseline | Rerunning encodes nothing twice; a missing description gets a defined fallback; the cost estimate is shown and approved before the GPU run `[manual]` |
 
 ## Phase 2: Retrieval
@@ -31,7 +31,7 @@ Statuses: `done`, `next`, `planned`, `blocked`. Exactly one feature is `next`. E
 | # | Feature | Status | Delivers | Proven by |
 |---|---|---|---|---|
 | 010 | two-tower-model | planned | Book tower, user tower, loss, logQ, data loader, and training on a small laptop sample | Outputs have unit length; loss matches a hand-computed batch; logQ matches the simulated sampling rate; no history item is dated on or after its target; the model overfits a tiny batch |
-| 011 | two-tower-training | planned | One full training run on a Modal GPU, with a checkpoint and W&B log | A short run resumes from its checkpoint; the run manifest records seed, data version, code version and cost; the full run is approved first `[manual]` |
+| 011 | two-tower-training | planned | One full training run on a Modal GPU, with a checkpoint, a metrics log file and a script that imports it into MLflow | A short run resumes from its checkpoint; an imported log matches the metrics in the file; the run manifest records seed, data version, code version and cost; the full run is approved first `[manual]` |
 | 012 | retrieval-evaluation | planned | FAISS index, comparison with all baselines, slices, results with and without tags | Search returns the same top 200 as brute force; history books never appear in the results; the exported metrics include every baseline and slice |
 
 ## Phase 3: Ranking
@@ -52,7 +52,7 @@ Statuses: `done`, `next`, `planned`, `blocked`. Exactly one feature is `next`. E
 | 019 | serving-pipeline | planned | `grbookrec.serving.Pipeline.recommend` | 5 input books give 10 recommendations with reasons; results match the offline evaluation path; warm latency on the laptop is measured and reported |
 | 020 | book-covers | planned | Open Library cover IDs for the served catalog | Matching works on a synthetic dump; an unmatched book gets the placeholder; the share of matched books is reported |
 | 021 | api | planned | FastAPI app with `/health`, `/search` and `/recommend`, run locally | Invalid or oversized requests are rejected; rate limiting returns 429; responses contain only the allowed fields |
-| 022 | api-deploy | planned | Public API on Modal, deployed from CI on merge | `/health` and `/recommend` answer on the public URL (`uat`); other origins fail the CORS check (`uat`); cold and warm latency are recorded |
+| 022 | api-deploy | planned | Public API on Modal, deployed from CI on merge | `/health` and `/recommend` answer on the public URL (`live`); other origins fail the CORS check (`live`); cold and warm latency are recorded |
 | 023 | recommender-page | planned | `/app` page: search, pick 5–7 books, results, feedback buttons, loading and error states | Component tests cover each state against a fake API; the page works with a keyboard and on a phone-sized screen `[manual]` |
 | 024 | demo-launch | planned | Site connected to the API, preset personas, citation and non-commercial notice | A visitor goes from the home page to 10 recommendations on the public site `[manual]`; every page shows the citation and notice |
 

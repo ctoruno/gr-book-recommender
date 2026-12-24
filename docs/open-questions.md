@@ -6,7 +6,6 @@ When a question is answered, record the decision in `docs/decisions.md` and remo
 
 | # | Question | Default if unanswered | Needed by |
 |---|---|---|---|
-| Q1 | What name goes on the MIT license? | None. Ask. | 001 |
 | Q2 | Which decisions need your own rationale? Entries marked `*TODO: add.*` will show on the public site. | Render them as they are | 002 |
 | Q3 | Is the Netlify account on a credit-based plan or a legacy one? | Assume credit-based | 002 |
 | Q4 | Which event-time rule, and which boundaries for windows A, B and C? | None. Decide from the 003 report. | 004 |
