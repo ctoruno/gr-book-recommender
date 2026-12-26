@@ -85,6 +85,7 @@ Each step is a script in `pipelines/`. Run them from the root of the repository,
 | `uv run python pipelines/download.py` | Downloads the six raw files that are missing, and checks all of them against known checksums. It never changes a file that is already there. |
 | `uv run python pipelines/probe.py` | Measures the raw files: dates, missing values, languages and series. Writes the report behind the site's data page. |
 | `uv run python pipelines/ingest.py` | Converts the raw files to typed Parquet tables in `data/interim/ingest/`. Earlier tables are replaced only if the whole run succeeds. |
+| `uv run python pipelines/clean.py` | Merges editions into works, keeps the ones in English or with no language, turns shelf names into tags, and gives each read one date. Writes 1.6 GB of tables to `data/interim/clean/`, replaced in the same way. |
 
 - `doctor` needs a Modal token. Run `uv run modal setup` once to store one on your computer. The other steps don't use Modal.
 - The raw files take 88 GB in `data/raw/`, and the tables about 5 GB more.
