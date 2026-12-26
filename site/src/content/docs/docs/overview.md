@@ -13,7 +13,7 @@ We want to build that friend. This page explains the shape of the system and the
 
 ## What we have to work with
 
-Our raw material is the UCSD Book Graph, a public research dataset collected from Goodreads: about 2.36 million books and 229 million records of someone putting a book on a shelf, reading it or rating it. It ends in 2017, so our friend stopped reading that year. That is fine for learning how recommenders work, and it is a real limit on the demo.
+Our raw material is the [UCSD Book Graph](https://cseweb.ucsd.edu/~jmcauley/datasets/goodreads.html), a public research dataset collected from Goodreads: about 2.36 million books and 229 million records of someone putting a book on a shelf, reading it or rating it. It ends in 2017, so our friend stopped reading that year. That is fine for learning how recommenders work, and it is a real limit on the demo.
 
 ## Why two models and not one
 
@@ -33,7 +33,9 @@ The price of this design is a hard ceiling. If retrieval misses a book, no later
 
 Most of us learned to test a model by shuffling the data and hiding a fifth of it. For a recommender, that leaks the future. The model would learn from what a reader did in 2017 and then be asked to "predict" 2016, already knowing which books were about to become famous.
 
-We cut by date instead. Everything before a cutoff is for learning, and everything after it is for testing. The scores will look worse than a shuffled test would give, and they will be closer to what a visitor experiences. The [data page](/docs/data/) shows how far this rule reaches. It is further than it first seems.
+Researchers fall into this trap too. It is called *data leakage*, and a study of recommenders found that it changes how accurate a model looks, and can even change which model looks best ([Ji et al. 2023](/docs/references/)).
+
+We cut by date instead. Everything before a cutoff is for learning, and everything after it is for testing. The scores will probably look worse than a shuffled test would give, and they will be closer to what a visitor experiences. The [data page](/docs/data/) shows how far this rule reaches. It is further than it first seems.
 
 ## Habit 2: simple methods go first
 
@@ -45,9 +47,13 @@ That last point is a rule of the project. A part is finished when it is correct,
 
 ## Habit 3: write each feature once
 
-A model learns from inputs such as "how much of this reader's history is fantasy". We compute that number twice in the life of the project: once while training, over millions of rows, and once when a visitor clicks a button. If the two computations differ even slightly, nothing crashes. The recommendations just get quietly worse, and nobody gets an error message.
+A model doesn't see a reader. It sees numbers that describe one, such as "what share of this reader's books are fantasy". Each of these numbers is called a *feature*, and somebody has to write the code that computes it.
 
-The usual temptation is to write the second version later, in a hurry, inside the web app. We will write every feature once, in one shared package, and use it in both places. A test will push the same reader through both paths and demand identical numbers. The cost is some discipline early on: a feature that the web app can't compute is a feature we can't have.
+We need that code at two different moments. The first is training, when we compute the number for a great many past readers and the model learns what it means. The second is when a visitor to the web app picks their favorite books, and we compute the same number for them. It is tempting to write the code twice, because the two situations look so different: one is a long job over millions of rows, the other a quick answer for one person.
+
+Here is how that goes wrong. A visitor picks six books. Three are fantasy, two are not, and one has no genre in our data. The training code counts all six, and says 50% fantasy. The web app's code, written months later, skips the book with no genre, and says 60%. Neither is a bug by itself. But the model learned what the numbers mean from the first version, and is now being fed the second. Nothing crashes and no error appears. The recommendations just get quietly worse. The problem is common enough to have a name, *training-serving skew*.
+
+So we will write each feature once, and both training and the web app will call that same code. A test will send the same reader down both paths and demand identical numbers. The cost is that we must give up any feature the web app can't compute. "How quickly does this reader finish a book?" might be useful, but a visitor who only gave us a few titles can't tell us, so the model never gets to see it.
 
 ## Habit 4: anyone can run it again
 

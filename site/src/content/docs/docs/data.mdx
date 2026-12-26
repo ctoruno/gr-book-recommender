@@ -8,6 +8,7 @@ sidebar:
 ---
 
 import DataTable from "../../../components/DataTable.astro";
+import ingest from "../../../data/ingest.json";
 import probe from "../../../data/data-probe.json";
 
 export const percent = (value) => `${(value * 100).toFixed(0)}%`;
@@ -17,7 +18,9 @@ export const field = Object.fromEntries(probe.dates.fields.map((row) => [row.fie
 export const gap = Object.fromEntries(probe.missing.map((row) => [row.field, row]));
 export const option = Object.fromEntries(probe.language_options.map((row) => [row.option, row]));
 export const bulk = probe.bulk_imports[0];
-export const file = Object.fromEntries(probe.files.map((row) => [row.file, row]));
+export const total = (key) => ingest.tables.reduce((sum, row) => sum + row[key], 0);
+export const datedTooEarly =
+  (probe.uncertainty.reads * probe.uncertainty.different_year) / probe.dates.reads;
 export const rules = {
   added: "Added",
   updated: "Updated",
@@ -44,7 +47,7 @@ It is tempting to treat data preparation as the chore before the interesting par
 
 The dataset comes as compressed text files, where every record repeats the name of every field. That is easy to read and painfully slow to search: each question means parsing all the text again.
 
-We could load it into a database server, but we will write this data once and never update it, so a server would be machinery without a purpose. Instead we will convert it to Parquet, a format that stores each column separately and compressed. Asking "how many books were read in 2015?" then touches two columns instead of all of them. The price is one long conversion at the start, done in small pieces so that it fits in memory.
+We could load it into a database server, but we will write this data once and never update it, so a server would be machinery without a purpose. Instead we converted it to Parquet, a format that stores each column separately and compressed. Asking "how many books were read in 2015?" then touches two columns instead of all of them. The price is one long conversion at the start, done in small pieces so that it fits in memory.
 
 The original files are never changed. If we make a mistake, and we will, we can always start again from the same place. To be sure it is the same place, we keep a checksum of each file: a short fingerprint that changes if a single character does.
 
@@ -61,20 +64,37 @@ The original files are never changed. If we make a mistake, and we will, we can 
 <details>
 <summary>Their checksums</summary>
 
+There are many recipes for computing a checksum, and SHA-256 is the name of the one we use. It stands for *Secure Hash Algorithm*, and 256 is the length of the result in bits, written here as 64 characters.
+
 <DataTable
-  caption="SHA-256 of each decompressed file."
+  caption="The SHA-256 checksum of each decompressed file."
   columns={[
     { key: "file", label: "File" },
-    { key: "sha256", label: "SHA-256" },
+    { key: "sha256", label: "Checksum" },
   ]}
   rows={probe.files}
 />
 
 </details>
 
-Together they take {gigabytes(probe.disk.raw_bytes)}. Later we will add a file from Open Library, to find book covers, and that is another {gigabytes(probe.disk.open_library_bytes)}. The laptop had {gigabytes(probe.disk.free_bytes)} free when we measured, so there is room for all of it.
+Together they take {gigabytes(probe.disk.raw_bytes)}. Later we will add a file from Open Library, to find book covers, and that is another {gigabytes(probe.disk.open_library_bytes)}.
 
-We can already see what Parquet will save. To measure what follows, we copied the few interaction fields we needed into a temporary Parquet file. It takes {gigabytes(probe.disk.probe_parquet_bytes)}, against {gigabytes(file["goodreads_interactions_dedup.json"].bytes)} for the original. The final table will hold different fields, so expect a different size, but not a different story.
+After the conversion, the same data takes {gigabytes(total("parquet_bytes"))}:
+
+<DataTable
+  caption="Each table after the conversion, next to the file it came from."
+  columns={[
+    { key: "table", label: "Table" },
+    { key: "rows", label: "Rows", format: "count" },
+    { key: "raw_bytes", label: "As JSON", format: "megabytes" },
+    { key: "parquet_bytes", label: "As Parquet", format: "megabytes" },
+  ]}
+  rows={ingest.tables}
+/>
+
+Not all of that is compression. We left two fields of the interactions behind: the text of the reviews, and the code that identifies each review. No model here will read reviews, and words written by real people are not something to carry around without a reason. The code has to go for a more mundane one. It is random, and random text is the one thing compression can't shrink, so in a trial on a sample, this one useless field took more room than all the useful ones together.
+
+A conversion is also an excellent place to lose data without noticing. A program meets a page count it can't read, writes an empty cell, and moves on. Months later, somebody wonders why so many books have no pages. So we gave ours two rules. It may change how a value is stored, but never the value itself: a book published in the year 65535 stays that way, and correcting it is a separate decision, made later and in the open. And when it meets something it doesn't understand, it stops. Afterwards we counted the rows and the empty cells again, and compared them with what we had measured in the original files.
 
 <details>
 <summary>Every field in every file, and how often it is empty</summary>
@@ -98,7 +118,7 @@ We can already see what Parquet will save. To measure what follows, we copied th
 
 So we will merge editions into *works* before anything else, and recommend works. We lose the differences between editions, such as a celebrated new translation. For our purpose that is a fair trade.
 
-We will also keep only books in English, since that is the language of the demo. Many records don't say what language they are in, and [further down](#what-language-is-a-book-with-no-language) we look at how many, before choosing a rule.
+We will also keep only books in English, since that is the language of the demo. Many records don't say what language they are in, and [further down](#what-language-is-a-book-with-no-language) we look at how many, and what to do with them.
 
 ## What does it mean to like a book?
 
@@ -116,13 +136,17 @@ We will then set aside readers and books with fewer than five such signals, beca
 
 Here is the shuffle problem again, more slowly. Suppose we shuffle all the reads and hide a fifth of them for testing. It is the first thing most of us learn to do, and here it would quietly ruin the experiment. The model would train on what a reader did in 2017, and then be asked to "predict" what they did in 2016. It would look brilliant, because it had already seen the future. So we cut by date instead: learn from the past, test on what came after.
 
-Two pieces, past and future, would be enough for one model. We have two, and the second learns from the output of the first. If both learned from the same period, the ranking model would see retrieval at its most confident, on books it had already memorized, and would trust it far too much. So we need three windows:
+This is less common than it should be. A review of 17 papers on recommenders found only two that used one cutoff date for everybody. Its authors call that the most realistic way to test, and recommend it as the default ([Meng et al. 2020](/docs/references/)). What goes wrong without it has been measured too ([Ji et al. 2023](/docs/references/)).
 
-| Window | What it is for |
-|---|---|
-| **A**, the earliest | Teaching the retrieval model |
-| **B**, the next | Teaching the ranking models, and choosing between them |
-| **C**, the last | Reporting the final result, and nothing else |
+Two pieces, past and future, would be enough for one model. We have two, and the second learns from the output of the first. If both learned from the same period, the ranking model would see retrieval at its most confident, on books it had already memorized, and would trust it far too much. The remedy is an old one, known as *stacked generalization*: teach the second model with the guesses the first one makes about data it has not seen ([Wolpert 1992](/docs/references/)). So we need three windows:
+
+| Window | When | What it is for |
+|---|---|---|
+| **A** | Through 2015 | Teaching the retrieval model |
+| **B** | 2016 | Teaching the ranking models, and choosing between them |
+| **C** | January to October 2017 | Reporting the final result, and nothing else |
+
+The borders follow the calendar because reading does too: January is full of resolutions, and summer of holidays. A window that skipped a season would describe a slightly different kind of reader. Window C can't avoid it: the data ends in the first days of November, so it has no Christmas. Keep that in mind when we compare it with B.
 
 Window C deserves its strictness. Every time we look at a test score and change something because of it, the test becomes a little more like training. So no choice may depend on window C. We will only report it.
 
@@ -209,6 +233,8 @@ Some days look impossible. A reader discovers Goodreads, spends an evening ticki
 
 This was the surprise. We expected a curiosity and found a habit: {percent(bulk.reads)} of all reads were added on a day with at least {bulk.books_in_a_day} of them. Only {percent(bulk.with_read_at)} of those carry a finishing date, so for most of them we know the day of the ticking and nothing about the day of the reading. The taste is real. The timing is not.
 
+So we will use these reads for one thing and not for the other. They stay in a reader's history, where they say a great deal about taste. But in windows B and C, we won't ask a model to predict any book added on a day with at least {bulk.books_in_a_day} of them. Guessing those would mean guessing what somebody types in on a quiet evening, not what they read next.
+
 ### Five ways to choose one date
 
 We have to give each read a single date, and there are five reasonable ways to do it:
@@ -252,9 +278,11 @@ Volume alone doesn't make a good window. To test a recommendation we need people
   rows={byYear("returning_users")}
 />
 
-These tables include 2017, which will probably fall in window C. Counting how many reads it holds is fair, since we can't draw a border without knowing what lies on each side. No model has been near it.
+These tables include 2017, which is window C. Counting how many reads it holds is fair, since we can't draw a border without knowing what lies on each side. No model has been near it.
 
-We have not chosen yet. The rule comes first, and then the borders between A, B and C.
+We chose **later of the two**. It keeps every read, and no read counts before somebody entered it, which is exactly the promise we made about the future. With this rule, full years also make comfortable windows: each has far more returning readers than we need.
+
+It has a weakness, and you should know about it. For {percent(datedTooEarly)} of all reads there is no finishing date, and the record last changed in a later year than the book was added. Some of those books were probably waiting on a "to read" shelf, and finished long after the date we give them. We can't tell which, so some reads are dated too early.
 
 ## What language is a book with no language?
 
@@ -312,7 +340,9 @@ Merging editions helps, because one labeled edition can speak for the whole work
   }}
 />
 
-The first rule is clean and loses {percent(1 - option.english_edition.reads / option.all.reads)} of the reads, some of them probably of English books. The second gets many of those back, and lets in books in other languages that nobody labeled. The third ignores the question. This choice is still open too.
+The first rule is clean and loses {percent(1 - option.english_edition.reads / option.all.reads)} of the reads, some of them probably of English books. The second gets many of those back, and lets in books in other languages that nobody labeled. The third ignores the question.
+
+We chose the second. It keeps {percent(option.english_or_uncoded.reads / option.all.reads)} of the reads instead of {percent(option.english_edition.reads / option.all.reads)}, and a few unlabeled books in other languages are a smaller problem than losing so many readers' favorites.
 
 ## What the files could not tell us
 

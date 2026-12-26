@@ -473,6 +473,20 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Decision:** Reads added on a day when the same user added at least 20 read books stay in that user's history. In windows B and C they are not used as books to predict.
 - **Rationale:** *TODO: add.* Recommended after the 003 report and accepted without comment. The reason given with the recommendation: predicting them means predicting data entry, not the next book. They are 26% of reads in 2016 and 18% in 2017.
 
+## D-068: Ingest leaves out review codes and review text
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Decision:** The interactions table leaves out `review_id` and `review_text_incomplete`. Every other field of the interactions is kept. Getting them back means converting the raw file again.
+- **Rationale:** *TODO: add.* Proposed in the 004 spec and approved without comment. The reason given with the proposal: the text is written by users and no planned feature uses it, and the code is only useful to join the review files, which the project doesn't use.
+
+## D-069: Interactions are partitioned by the year added
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Decision:** The yearly partitions in D-040 use the year of `date_added`, not the year of the event time in D-064.
+- **Rationale:** *TODO: add.* Proposed in the 004 spec and approved without comment. The reason given with the proposal: the event time is never earlier than `date_added`, so a query for reads before a cutoff can skip every later partition.
+
 ---
 
 ## Template

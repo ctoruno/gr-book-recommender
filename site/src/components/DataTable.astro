@@ -3,7 +3,7 @@
 interface Column {
   key: string;
   label: string;
-  format?: "count" | "percent" | "gigabytes";
+  format?: "count" | "percent" | "gigabytes" | "megabytes";
 }
 interface Props {
   caption: string;
@@ -20,6 +20,9 @@ function show(value: string | number | null, format?: Column["format"]): string 
   if (typeof value === "string") return names[value] ?? value;
   if (format === "count") return value.toLocaleString("en-US");
   if (format === "gigabytes") return `${(value / 1e9).toFixed(1)} GB`;
+  if (format === "megabytes") {
+    return `${Math.round(value / 1e6).toLocaleString("en-US")} MB`;
+  }
   if (format === "percent") {
     return value > 0 && value < 0.001 ? "under 0.1%" : `${(value * 100).toFixed(1)}%`;
   }
