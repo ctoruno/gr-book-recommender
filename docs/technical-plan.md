@@ -183,6 +183,7 @@ Checked on 2026-12-23:
 - The six raw files match the official archives by CRC-32 and size. Field types, missing values and file sizes are in `site/src/data/data-probe.json`, written by `pipelines/probe.py` (003).
 - DuckDB scans all 228,648,342 interactions on the laptop with a 12 GB memory limit. The fields the probe needs take 1.6 GB as Parquet. The raw files take 88 GB, and the Open Library dump is 12.7 GB, so everything fits in the free disk space (003).
 - `pipelines/ingest.py` converts the six raw files to Parquet on the laptop in about 7 minutes, with peak memory of 6.6 GB. The tables take 5.4 GB, of which interactions are 3.6 GB. No value failed its type, and row counts and empty shares match the probe (004).
+- `pipelines/clean.py` turns those tables into works, editions and reads on the laptop in about 3 minutes, with peak memory of 12.4 GB. They take 1.6 GB: 1,285,209 works and 106,932,913 reads. 84% of works have a tag, and only 8 of the 208,881 without one have 50 or more reads (005).
 - The series file has no position for each book. It can only be read from titles, for 56% of the books in a series (003).
 
 Still to verify:

@@ -8,6 +8,7 @@ sidebar:
 ---
 
 import DataTable from "../../../components/DataTable.astro";
+import clean from "../../../data/clean.json";
 import ingest from "../../../data/ingest.json";
 import probe from "../../../data/data-probe.json";
 
@@ -18,6 +19,9 @@ export const field = Object.fromEntries(probe.dates.fields.map((row) => [row.fie
 export const gap = Object.fromEntries(probe.missing.map((row) => [row.field, row]));
 export const option = Object.fromEntries(probe.language_options.map((row) => [row.option, row]));
 export const bulk = probe.bulk_imports[0];
+export const step = Object.fromEntries(clean.steps.map((row) => [row.step, row]));
+export const filled = Object.fromEntries(clean.filled.map((row) => [row.field, row.works]));
+export const count = (value) => value.toLocaleString("en-US");
 export const total = (key) => ingest.tables.reduce((sum, row) => sum + row[key], 0);
 export const datedTooEarly =
   (probe.uncertainty.reads * probe.uncertainty.different_year) / probe.dates.reads;
@@ -116,9 +120,11 @@ A conversion is also an excellent place to lose data without noticing. A program
 
 *Pride and Prejudice* has hundreds of editions, and Goodreads gives each its own record. If we keep them separate, two bad things happen. The evidence for one novel is scattered over hundreds of weak signals. And the model discovers that the paperback is wonderfully similar to the hardcover, and recommends one to people who finished the other.
 
-So we will merge editions into *works* before anything else, and recommend works. We lose the differences between editions, such as a celebrated new translation. For our purpose that is a fair trade.
+So we merge editions into *works* before anything else, and recommend works. We lose the differences between editions, such as a celebrated new translation. For our purpose that is a fair trade.
 
-We will also keep only books in English, since that is the language of the demo. Many records don't say what language they are in, and [further down](#what-language-is-a-book-with-no-language) we look at how many, and what to do with them.
+Merging raises a question that sounds trivial and isn't: when the editions disagree, whose title do we print? We line them up, English editions first, then those with no language, then the rest. Within each group, the edition that Goodreads considers the best one goes first. Then we take each detail from the first edition that has it. A famous paperback with an empty description can borrow one from a forgotten hardcover. With that small courtesy, {percent(filled.description)} of works have a description.
+
+We also keep only books in English, since that is the language of the demo. Many records don't say what language they are in, and [further down](#what-language-is-a-book-with-no-language) we look at how many, and what to do with them.
 
 ## What does it mean to like a book?
 
@@ -128,7 +134,7 @@ Nobody in this dataset pressed a button saying "recommend me more of this". We h
 - **Only high ratings count.** This is the clearest signal, but many people read without rating, and we would discard all of them.
 - **Reading counts.** Somebody chose the book and finished it.
 
-We take the middle road: a book counts when it was read, and the rating, if there is one, says how strongly. The weakness is that some people finish books they dislike, which is why we keep the rating close at hand. This kind of evidence is called [implicit feedback](/docs/glossary/#implicit-feedback).
+We take the middle road: a book counts when it was read, and the rating, if there is one, says how strongly. The weakness is that some people finish books they dislike, which is why we keep the rating close at hand. If somebody read two editions of the same work, we count it once and keep the earliest, because nothing that happens later can change which one came first. This kind of evidence is called [implicit feedback](/docs/glossary/#implicit-feedback).
 
 We will then set aside readers and books with fewer than five such signals, because a model can learn little from one lonely data point. Removing a reader can push a book below five, and the other way round, so we repeat until nothing changes. Raising the bar would make our scores look better, but only by excusing us from the hard cases.
 
@@ -158,7 +164,7 @@ Cutting the reads by date is not enough. The dataset also tells us each book's a
 
 So we won't use them as inputs. Every count, average and filter will be recomputed from what was known before the window starts, including the list of books we are allowed to recommend. It means building most tables several times, once for each cutoff.
 
-There is one exception, and you should know about it. Readers' shelves also give each book its tags, such as "cozy mystery" or "space opera". They exist only as they stood in late 2017, so we can't rebuild them for an earlier date. We could throw them away, but they describe books in a way nothing else does. We will keep them, and report every main result both with and without them, so you can judge how much they matter.
+There is one exception, and you should know about it. Readers' shelves also give each book its tags, such as "cozy mystery" or "space opera". They exist only as they stood in late 2017, so we can't rebuild them for an earlier date. We could throw them away, but they describe books in a way nothing else does. We will keep them, and report every main result both with and without them, so you can judge how much they matter. The genres in the dataset were made from the same shelves, so they share the exception, and "without tags" will mean without genres too. [Further down](#from-shelves-to-tags) we look at what we did to keep the damage small.
 
 ## When was a book read?
 
@@ -343,6 +349,80 @@ Merging editions helps, because one labeled edition can speak for the whole work
 The first rule is clean and loses {percent(1 - option.english_edition.reads / option.all.reads)} of the reads, some of them probably of English books. The second gets many of those back, and lets in books in other languages that nobody labeled. The third ignores the question.
 
 We chose the second. It keeps {percent(option.english_or_uncoded.reads / option.all.reads)} of the reads instead of {percent(option.english_edition.reads / option.all.reads)}, and a few unlabeled books in other languages are a smaller problem than losing so many readers' favorites.
+
+## From shelves to tags
+
+On Goodreads, a shelf can have any name its owner likes. Together, readers have invented an enormous number of them, and most say nothing about the book. They say `to-read`, or `owned`, or `read-in-2016`. These are notes people wrote to themselves.
+
+Our first instinct might be to list the useless names and remove them. But that list never ends. Remove `read-in-2016`, and there is `2016-reads`, and `books-read-in-2016`, and next year's version of each. Worse, whatever we forget goes straight into the model, and some of it is about the future: a book on many `read-in-2017` shelves is a book that people were going to read in 2017.
+
+So we did the opposite. We read through the {count(clean.shelf_names.reviewed)} names that appear on at least 2,000 works, and wrote down the ones that describe a book: its subject, genre, form, setting, tone or audience. Everything else is dropped, including any name we never saw. That left {count(clean.shelf_names.kept)} names, and since `sci-fi`, `scifi` and `sf` are one idea, they became {count(clean.shelf_names.tags)} tags. A list of what to keep can be incomplete, but it can't be surprised.
+
+It is a drastic cut. Those names cover only {percent(clean.shelf_names.shelvings_covered)} of all the times somebody put a book on a shelf, which tells you how much of a shelf is bookkeeping. Even so, {percent(filled.tags)} of works have at least one tag. The others are mostly books so obscure that nobody described them. And the choices are ours: somebody else might have kept `book-club`, or thrown out `alpha-male`.
+
+<DataTable
+  caption="The most common tags, and the number of works that have each one."
+  columns={[
+    { key: "tag", label: "Tag" },
+    { key: "works", label: "Works", format: "count" },
+  ]}
+  rows={clean.top_tags}
+/>
+
+### The number that gives the game away
+
+Each shelf comes with a count: this many people called this book a fantasy. It looks like harmless detail. But a book that tens of thousands of people called a fantasy is a book that tens of thousands of people *read*, and the counts are from late 2017. A model working in 2015 could look at the number and know which books were about to become hits. We refused to use the number of ratings for exactly this reason, and here it is again, wearing a different hat.
+
+So we keep the proportions and throw away the size. If half of a book's tagging says "fantasy", we store one half, whether that was three people or thirty thousand. What remains is a description of the book, and no longer a measure of its fame. The words themselves still come from 2017, and we can't undo that.
+
+There was one more trap. When a work has several editions, it is natural to add up their counts. We looked first, and found that most of the time all the editions carry the same shelves, copied. Adding them would have counted each reader once per edition. We take the highest count instead.
+
+## What is left
+
+Every rule on this page costs something, and it is worth seeing the bill:
+
+<DataTable
+  caption="What is left after each step."
+  columns={[
+    { key: "step", label: "Step" },
+    { key: "works", label: "Works", format: "count" },
+    { key: "editions", label: "Editions", format: "count" },
+    { key: "reads", label: "Reads", format: "count" },
+  ]}
+  rows={clean.steps}
+  names={{
+    all: "Everything in the files",
+    with_a_work: "Editions that belong to a work",
+    language: "Works in English, or with no language",
+    one_read_per_work: "One read for each reader and work",
+  }}
+/>
+
+We gave up {percent(1 - step.one_read_per_work.works / step.all.works)} of the works and only {percent(1 - step.one_read_per_work.reads / step.all.reads)} of the reads. That is the pattern from the language tables again: what we lose is mostly what few people read.
+
+The works that remain are not all well described:
+
+<DataTable
+  caption="How many works have each field."
+  columns={[
+    { key: "field", label: "Field" },
+    { key: "works", label: "Works", format: "percent" },
+  ]}
+  rows={clean.filled}
+  names={{
+    title: "Title",
+    title_without_series: "Title without the series",
+    description: "Description",
+    authors: "Authors",
+    series: "Series",
+    num_pages: "Number of pages",
+    publication_year: "Year of publication",
+    genres: "Genres",
+    tags: "Tags",
+  }}
+/>
+
+This is also where the impossible values go. A book with 0 pages has an unknown number of pages, and one published in the year 65535 has an unknown year. We would rather say "we don't know" than pass on a number that we don't believe.
 
 ## What the files could not tell us
 

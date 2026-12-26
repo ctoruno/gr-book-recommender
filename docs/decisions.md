@@ -487,6 +487,41 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Decision:** The yearly partitions in D-040 use the year of `date_added`, not the year of the event time in D-064.
 - **Rationale:** *TODO: add.* Proposed in the 004 spec and approved without comment. The reason given with the proposal: the event time is never earlier than `date_added`, so a query for reads before a cutoff can skip every later partition.
 
+## D-070: Tags come from a list of reviewed names
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Decision:** Only shelf names listed in `src/grbookrec/data/tags.toml` become tags. Names on at least 2,000 kept works were reviewed, and the ones that describe the book were listed. Every other name is dropped.
+- **Rationale:** *TODO: add.* Proposed in the 005 spec and approved without comment. The reason given with the proposal: readers invent new bookkeeping names without end, so a list of names to remove could never be complete.
+
+## D-071: Tags and genres are stored as shares
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Decision:** The clean tables hold each tag's and genre's share of the work's total, never the raw count. When editions of a work differ, the highest count is used, not the sum.
+- **Rationale:** *TODO: add.* Proposed in the 005 spec and approved without comment. The reason given with the proposal: the counts are from late 2017, so a big one reveals which books became hits, as the rating counts in D-011 would. In 70% of works with several editions, every edition carries identical shelves, so a sum would count them many times.
+
+## D-072: Genres share the exception made for tags
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Decision:** The exception in D-007 also covers the dataset's genres. It is disclosed, and results "without tags" leave out genres too.
+- **Rationale:** *TODO: add.* Proposed in the 005 spec and approved without comment. The reason given with the proposal: the dataset's authors made the genres from the same late-2017 shelves.
+
+## D-073: The earliest read of a work is kept
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Decision:** When someone read several editions of a work, only the read with the earliest event date is kept. Ties go to the higher rating, then the lowest edition ID.
+- **Rationale:** *TODO: add.* Proposed in the 005 spec and approved without comment. The reason given with the proposal: a later event can't change which read came first, so any cutoff can be applied afterwards. It affects about 0.6% of reads.
+
+## D-074: Works that aren't books stay
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Decision:** Works marked as periodicals, articles or "not a book" are kept.
+- **Rationale:** *TODO: add.* Proposed in the 005 spec and approved without comment. The reason given with the proposal: they hold about 0.4% of reads, and no decision excludes them.
+
 ---
 
 ## Template
