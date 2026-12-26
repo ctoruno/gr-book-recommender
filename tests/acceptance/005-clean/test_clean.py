@@ -559,7 +559,8 @@ def test_ac13_unusable_input(
     assert space.clean() == 1
     assert "genres" in capsys.readouterr().out
     assert files(space.out) == before
-    assert [path.name for path in space.out.parent.iterdir()] == ["clean", "ingest"]
+    names = sorted(path.name for path in space.out.parent.iterdir())
+    assert names == ["clean", "ingest"]
 
 
 def test_ac13_ac14_running_twice(
