@@ -23,7 +23,8 @@ If you plan to commit changes, also run `uvx pre-commit install` once. Before ea
 ```text
 gr-book-recommender/
 ├── src/grbookrec/        Shared Python package, for training and for the app
-│   └── data/             What the raw files are, and how to check them
+│   ├── data/             What the raw files are, and how to check them
+│   └── eval/             Metrics, intervals and the format of the results
 ├── pipelines/            One script per step, listed under Pipelines
 ├── tests/                Shared test setup, and a generator of made-up book data
 │   └── acceptance/       Tests for each feature, one folder per feature
@@ -87,6 +88,8 @@ Each step is a script in `pipelines/`. Run them from the root of the repository,
 | `uv run python pipelines/ingest.py` | Converts the raw files to typed Parquet tables in `data/interim/ingest/`. Earlier tables are replaced only if the whole run succeeds. |
 | `uv run python pipelines/clean.py` | Merges editions into works, keeps the ones in English or with no language, turns shelf names into tags, and gives each read one date. Writes 1.6 GB of tables to `data/interim/clean/`, replaced in the same way. |
 | `uv run python pipelines/split.py` | Counts what was known before each time window: reads and ratings of every work, which users and works pass the 5-core filter, and which works are in the catalog. Writes 71 MB of tables to `data/interim/split/`, replaced in the same way. |
+| `uv run python pipelines/evaluation.py` | Settles which readers and books every model is scored on, and draws the favorites of the simulated visitors. Writes 56 MB of tables to `data/interim/evaluation/`, replaced in the same way. |
+| `uv run python pipelines/popularity.py` | Scores the simplest baseline, which suggests what everyone has been reading lately. Writes its results to the site, and the score of each reader to `data/interim/results/`. |
 
 - `doctor` needs a Modal token. Run `uv run modal setup` once to store one on your computer. The other steps don't use Modal.
 - The raw files take 88 GB in `data/raw/`, and the tables about 5 GB more.

@@ -564,6 +564,48 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Decision:** Window C loads only inside a reporting run, which adds a line to `docs/window-c-log.jsonl` with the date, purpose, git commit and whether there were uncommitted changes.
 - **Rationale:** *TODO: add.* Proposed in the 006 spec and approved without comment. The reason given with the proposal: none was given beyond the technical plan's rule that each use is logged.
 
+## D-081: Only catalog books are scored
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Decision:** A model is scored on the window's books that are in the catalog as of the cutoff. Books outside it don't count as misses. Their share is reported next to the results.
+- **Rationale:** *TODO: add.* Proposed in the 007 spec and approved without comment. The reason given with the proposal: counting them would cap every model at roughly 67–77% and mix the catalog's limits into the model's score.
+
+## D-082: Scored readers have at least 3 earlier reads
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Decision:** A reader is scored with at least 3 reads before the cutoff and at least one book to predict. Everyone who qualifies is scored, not a sample.
+- **Rationale:** *TODO: add.* Proposed in the 007 spec and approved without comment. The reason given with the proposal: 3 is the lowest history any slice needs, most of the readers left out are new members with no reads, and the app never serves anyone with fewer than 5 books. None was given for not sampling.
+
+## D-083: Simulated visitors exclude only their 5–7 books
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Decision:** In the slice from D-018, a list leaves out only the 5–7 books the model was told about. Suggesting another book the reader had already read counts as a miss.
+- **Rationale:** *TODO: add.* Proposed in the 007 spec and approved without comment. The reason given with the proposal: this is what the app will do, so it is the honest estimate, although a harsher one.
+
+## D-084: Baselines are not refit
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Decision:** All models train on window A, also when they are evaluated on windows B and C. Histories and popularity counts run up to the start of the evaluated window. This answers Q7.
+- **Rationale:** *TODO: add.* Proposed in the 007 spec and approved without comment. The reason given with the proposal: none was given beyond it being the default listed in `docs/open-questions.md`.
+
+## D-085: Popularity counts the last 3 months
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Decision:** The popularity baseline ranks books by their reads in the 3 months before the cutoff, not the 6 months in the design document.
+- **Rationale:** *TODO: add.* Proposed in the 007 spec and approved without comment. The reason given with the proposal: 3 months did best on `validation` (Recall@200 of 0.182, against 0.172 for 6 months, 0.165 for 12 and 0.121 for all time), and a baseline should be as strong as we can honestly make it.
+
+## D-086: NDCG gains are 0, 1, 3 and 7
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Decision:** NDCG uses a gain of 2^grade − 1, with the grades in D-051.
+- **Rationale:** *TODO: add.* Proposed in the 007 spec and approved without comment. The reason given with the proposal: this is LightGBM's default, so the ranker is trained on what is measured.
+
 ---
 
 ## Template

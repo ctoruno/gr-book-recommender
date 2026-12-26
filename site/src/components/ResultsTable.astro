@@ -1,0 +1,110 @@
+---
+// Compares models on one window, from the files in src/data/results/. Each number has
+// its 95% interval below it, if it has one.
+interface Interval {
+  value: number;
+  low: number;
+  high: number;
+}
+interface Row {
+  slice?: string;
+  group?: string;
+  readers: number;
+  metrics?: Record<string, Interval>;
+  [column: string]: unknown;
+}
+interface Results {
+  model: string;
+  windows: { window: string; slices: Row[]; popularity_groups: Row[] }[];
+}
+interface Props {
+  caption: string;
+  results: Results[];
+  window: string;
+  // The metrics to show, with their labels.
+  columns: Record<string, string>;
+  by?: "slices" | "popularity_groups";
+}
+
+const { caption, results, window, columns, by = "slices" } = Astro.props;
+
+const models: Record<string, string> = { popularity: "Popularity" };
+const slices: Record<string, string> = {
+  all: "Everyone",
+  short_history: "3–7 earlier reads",
+  demo: "Simulated visitors",
+};
+
+const found = results.map(({ model, windows }) => {
+  const match = windows.find((row) => row.window === window);
+  if (!match) throw new Error(`${model} has no results for window ${window}`);
+  return { model: models[model] ?? model, rows: match[by] };
+});
+// Models that share a slice sit next to each other.
+const rows = found[0].rows.flatMap((_, index) =>
+  found.map(({ model, rows }) => ({ model, row: rows[index] })),
+);
+
+function cell(row: Row, column: string): { value: string; range?: string } {
+  const score = (row.metrics?.[column] ?? row[column]) as Interval | number;
+  // Coverage is a share of the catalog, and has no interval.
+  if (typeof score === "number") return { value: `${(score * 100).toFixed(2)}%` };
+  return {
+    value: score.value.toFixed(3),
+    range: `${score.low.toFixed(3)}–${score.high.toFixed(3)}`,
+  };
+}
+---
+
+<table>
+  <caption>{caption}</caption>
+  <thead>
+    <tr>
+      <th scope="col">{by === "slices" ? "Readers" : "Ratings of the book"}</th>
+      <th scope="col">Method</th>
+      {Object.values(columns).map((label) => <th scope="col">{label}</th>)}
+    </tr>
+  </thead>
+  <tbody>
+    {
+      rows.map(({ model, row }) => (
+        <tr>
+          <th scope="row">
+            {row.group ?? slices[row.slice ?? ""]}
+            <small>{row.readers.toLocaleString("en-US")} readers</small>
+          </th>
+          <td>{model}</td>
+          {Object.keys(columns).map((column) => {
+            const { value, range } = cell(row, column);
+            return (
+              <td>
+                {value}
+                {range && <small>{range}</small>}
+              </td>
+            );
+          })}
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style>
+  caption {
+    text-align: start;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  tbody th {
+    font-weight: normal;
+    text-align: start;
+  }
+  td {
+    font-variant-numeric: tabular-nums;
+  }
+  small {
+    display: block;
+    white-space: nowrap;
+    color: var(--sl-color-gray-3);
+  }
+</style>

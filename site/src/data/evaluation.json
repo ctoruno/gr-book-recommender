@@ -1,0 +1,71 @@
+{
+  "seed": 42,
+  "windows": [
+    {
+      "window": "validation",
+      "readers": 234361,
+      "too_few_reads": 13948,
+      "nothing_to_predict": 13393,
+      "scored": 207020,
+      "short_history": 4163,
+      "demo": 201557,
+      "books_to_predict": 1234543,
+      "share_in_catalog": 0.782695,
+      "popularity_groups": [
+        {
+          "group": "50–199",
+          "works": 78360,
+          "books_to_predict": 234034
+        },
+        {
+          "group": "200–999",
+          "works": 33787,
+          "books_to_predict": 335810
+        },
+        {
+          "group": "1,000–9,999",
+          "works": 9427,
+          "books_to_predict": 425403
+        },
+        {
+          "group": "10,000 or more",
+          "works": 782,
+          "books_to_predict": 239296
+        }
+      ]
+    },
+    {
+      "window": "B",
+      "readers": 460910,
+      "too_few_reads": 101354,
+      "nothing_to_predict": 16362,
+      "scored": 343194,
+      "short_history": 12372,
+      "demo": 328457,
+      "books_to_predict": 6611109,
+      "share_in_catalog": 0.676905,
+      "popularity_groups": [
+        {
+          "group": "50–199",
+          "works": 80641,
+          "books_to_predict": 1215789
+        },
+        {
+          "group": "200–999",
+          "works": 34713,
+          "books_to_predict": 1719230
+        },
+        {
+          "group": "1,000–9,999",
+          "works": 9692,
+          "books_to_predict": 2334664
+        },
+        {
+          "group": "10,000 or more",
+          "works": 805,
+          "books_to_predict": 1341426
+        }
+      ]
+    }
+  ]
+}

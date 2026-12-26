@@ -135,9 +135,12 @@ Each cutoff has its own catalog, k-core and book aggregates, all built only from
 
 ### Evaluation
 
-- **Retrieval:** Recall@50, 100 and 200, and NDCG@10, against the full served catalog. Never against sampled negatives.
+- **Who is scored:** readers with at least 3 reads before the cutoff, on the books of the window that are in the catalog. Books outside it are left out, and their share is reported. `pipelines/evaluation.py` settles this once for every model (007).
+- **Refitting:** none. All models train on window A. Histories and popularity counts run up to the start of the evaluated window.
+- **Retrieval:** Recall@10, 50, 100 and 200, NDCG@10 and MRR, against the full served catalog. Never against sampled negatives.
+- **NDCG gains:** 2^grade − 1, with the 0–3 grades, as in LightGBM's default.
 - **End to end:** NDCG@10, Recall@10 and MRR, with paired bootstrap intervals over users.
-- **Slices:** short histories (3–7 books), simulated demo users (5–7 books rated 4 or higher), rare books, popularity groups and catalog coverage.
+- **Slices:** short histories (3–7 books), simulated demo users (5–7 books rated 4 or higher, and only those are excluded from the list), rare books, popularity groups and catalog coverage.
 - **Tags:** every headline result appears with and without tags.
 
 ### Serving
@@ -186,6 +189,7 @@ Checked on 2026-12-23:
 - `pipelines/ingest.py` converts the six raw files to Parquet on the laptop in about 7 minutes, with peak memory of 6.6 GB. The tables take 5.4 GB, of which interactions are 3.6 GB. No value failed its type, and row counts and empty shares match the probe (004).
 - `pipelines/clean.py` turns those tables into works, editions and reads on the laptop in about 3 minutes, with peak memory of 12.4 GB. They take 1.6 GB: 1,285,209 works and 106,932,913 reads. 84% of works have a tag, and only 8 of the 208,881 without one have 50 or more reads (005).
 - `pipelines/split.py` builds the 5-core, catalog and book aggregates for all three cutoffs on the laptop in under 2 minutes, with peak memory of 11.4 GB. The tables take 71 MB. The catalog has 125,851 works before window B and 147,422 before window C. About 30% of the books to predict in window B aren't in it (006).
+- `pipelines/evaluation.py` settles who is scored in `validation` and window B in about 3 minutes, with peak memory of 12.4 GB. The tables take 56 MB. `pipelines/popularity.py` then builds and scores lists of 200 for both profiles in under 2 minutes, with peak memory of 10.0 GB. It scores 343,194 readers in window B, and 68% of what they read was in the catalog (007).
 - The series file has no position for each book. It can only be read from titles, for 56% of the books in a series (003).
 
 Still to verify:
