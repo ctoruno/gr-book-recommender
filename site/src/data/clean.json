@@ -1,0 +1,194 @@
+{
+  "steps": [
+    {
+      "step": "all",
+      "works": 1521962,
+      "editions": 2360655,
+      "reads": 112131203
+    },
+    {
+      "step": "with_a_work",
+      "works": 1521962,
+      "editions": 2360131,
+      "reads": 112122663
+    },
+    {
+      "step": "language",
+      "works": 1285209,
+      "editions": 2061347,
+      "reads": 107525005
+    },
+    {
+      "step": "one_read_per_work",
+      "works": 1285209,
+      "editions": 2061347,
+      "reads": 106932913
+    }
+  ],
+  "filled": [
+    {
+      "field": "title",
+      "works": 0.999996
+    },
+    {
+      "field": "title_without_series",
+      "works": 0.999996
+    },
+    {
+      "field": "description",
+      "works": 0.783553
+    },
+    {
+      "field": "authors",
+      "works": 0.999996
+    },
+    {
+      "field": "series",
+      "works": 0.25783
+    },
+    {
+      "field": "num_pages",
+      "works": 0.677276
+    },
+    {
+      "field": "publication_year",
+      "works": 0.913413
+    },
+    {
+      "field": "genres",
+      "works": 0.771701
+    },
+    {
+      "field": "tags",
+      "works": 0.837473
+    }
+  ],
+  "shelf_names": {
+    "reviewed": 2349,
+    "kept": 1089,
+    "tags": 347,
+    "shelvings_covered": 0.167291
+  },
+  "top_tags": [
+    {
+      "tag": "fiction",
+      "works": 388884
+    },
+    {
+      "tag": "nonfiction",
+      "works": 290425
+    },
+    {
+      "tag": "romance",
+      "works": 242001
+    },
+    {
+      "tag": "contemporary",
+      "works": 189300
+    },
+    {
+      "tag": "fantasy",
+      "works": 164991
+    },
+    {
+      "tag": "children",
+      "works": 134497
+    },
+    {
+      "tag": "history",
+      "works": 129358
+    },
+    {
+      "tag": "adult",
+      "works": 127765
+    },
+    {
+      "tag": "young-adult",
+      "works": 121317
+    },
+    {
+      "tag": "mystery",
+      "works": 121275
+    },
+    {
+      "tag": "paranormal",
+      "works": 100957
+    },
+    {
+      "tag": "science-fiction",
+      "works": 98288
+    },
+    {
+      "tag": "short-stories",
+      "works": 97765
+    },
+    {
+      "tag": "humor",
+      "works": 94931
+    },
+    {
+      "tag": "historical",
+      "works": 91079
+    },
+    {
+      "tag": "contemporary-romance",
+      "works": 90683
+    },
+    {
+      "tag": "historical-fiction",
+      "works": 85286
+    },
+    {
+      "tag": "biography",
+      "works": 83448
+    },
+    {
+      "tag": "erotica",
+      "works": 82997
+    },
+    {
+      "tag": "science-fiction-fantasy",
+      "works": 79480
+    },
+    {
+      "tag": "mystery-thriller",
+      "works": 73704
+    },
+    {
+      "tag": "adventure",
+      "works": 72871
+    },
+    {
+      "tag": "thriller",
+      "works": 67452
+    },
+    {
+      "tag": "suspense",
+      "works": 63471
+    },
+    {
+      "tag": "reference",
+      "works": 62030
+    },
+    {
+      "tag": "american",
+      "works": 60845
+    },
+    {
+      "tag": "crime",
+      "works": 60348
+    },
+    {
+      "tag": "comics",
+      "works": 59607
+    },
+    {
+      "tag": "literature",
+      "works": 59377
+    },
+    {
+      "tag": "family",
+      "works": 58960
+    }
+  ]
+}
