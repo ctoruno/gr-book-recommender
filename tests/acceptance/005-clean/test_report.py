@@ -88,7 +88,7 @@ def test_ac17_real_tables() -> None:
 def test_ac20_page_shows_the_report() -> None:
     assert PAGE.exists(), "No built site. Run `npm run build --prefix site` first."
     html = PAGE.read_text(encoding="utf-8")
-    assert 'data-page-status="In progress"' in html
+    assert 'data-page-status="Done"' in html
     report = load("clean.json")
 
     def table(caption: str) -> str:

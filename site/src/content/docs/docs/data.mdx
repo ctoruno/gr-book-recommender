@@ -3,14 +3,15 @@ title: The data
 description: Turning millions of messy shelves into something a model can learn from, without letting it see the future.
 sidebar:
   badge:
-    text: In progress
-    variant: caution
+    text: Done
+    variant: success
 ---
 
 import DataTable from "../../../components/DataTable.astro";
 import clean from "../../../data/clean.json";
 import ingest from "../../../data/ingest.json";
 import probe from "../../../data/data-probe.json";
+import split from "../../../data/split.json";
 
 export const percent = (value) => `${(value * 100).toFixed(0)}%`;
 export const gigabytes = (value) => `${(value / 1e9).toFixed(1)} GB`;
@@ -22,6 +23,18 @@ export const bulk = probe.bulk_imports[0];
 export const step = Object.fromEntries(clean.steps.map((row) => [row.step, row]));
 export const filled = Object.fromEntries(clean.filled.map((row) => [row.field, row.works]));
 export const count = (value) => value.toLocaleString("en-US");
+export const cutoff = Object.fromEntries(split.cutoffs.map((row) => [row.window, row]));
+export const asked = Object.fromEntries(split.windows.map((row) => [row.window, row]));
+export const windowNames = { validation: "November and December 2015", B: "B (2016)" };
+export const measures = {
+  reads: "Reads",
+  users: "Readers",
+  works: "Works",
+  core_reads: "Reads after the filter",
+  core_users: "Readers after the filter",
+  core_works: "Works after the filter",
+  catalog_works: "Works in the catalog",
+};
 export const total = (key) => ingest.tables.reduce((sum, row) => sum + row[key], 0);
 export const datedTooEarly =
   (probe.uncertainty.reads * probe.uncertainty.different_year) / probe.dates.reads;
@@ -239,7 +252,7 @@ Some days look impossible. A reader discovers Goodreads, spends an evening ticki
 
 This was the surprise. We expected a curiosity and found a habit: {percent(bulk.reads)} of all reads were added on a day with at least {bulk.books_in_a_day} of them. Only {percent(bulk.with_read_at)} of those carry a finishing date, so for most of them we know the day of the ticking and nothing about the day of the reading. The taste is real. The timing is not.
 
-So we will use these reads for one thing and not for the other. They stay in a reader's history, where they say a great deal about taste. But in windows B and C, we won't ask a model to predict any book added on a day with at least {bulk.books_in_a_day} of them. Guessing those would mean guessing what somebody types in on a quiet evening, not what they read next.
+So we will use these reads for one thing and not for the other. They stay in a reader's history, where they say a great deal about taste. But in windows B and C, and in the last two months of window A, which we hold back for testing, we won't ask a model to predict any book added on a day with at least {bulk.books_in_a_day} of them. Guessing those would mean guessing what somebody types in on a quiet evening, not what they read next.
 
 ### Five ways to choose one date
 
@@ -423,6 +436,70 @@ The works that remain are not all well described:
 />
 
 This is also where the impossible values go. A book with 0 pages has an unknown number of pages, and one published in the year 65535 has an unknown year. We would rather say "we don't know" than pass on a number that we don't believe.
+
+## What was known on the day
+
+Now we can keep the promise about the future. For each window we stop the clock on its first morning, look only at what had been read by then, and build everything again: how often each book was read, its average rating, who has enough reads to learn from, and which books we may recommend.
+
+We said there would be three windows, and window A needs no such treatment, because nothing comes before it. Yet there are three cutoffs. The extra one is November 2015. While a retrieval model trains on window A, we need to notice when it stops improving, so we hold back the last two months to test it on. If we chose its books and readers by looking at the whole of 2015, those two months would already have had a say in their own exam.
+
+<DataTable
+  caption="What was known at each cutoff. The five-read filter is applied until nothing changes."
+  columns={[
+    { key: "measure", label: "Before the cutoff" },
+    { key: "validation", label: "November 2015", format: "count" },
+    { key: "B", label: "January 2016 (B)", format: "count" },
+    { key: "C", label: "January 2017 (C)", format: "count" },
+  ]}
+  rows={Object.keys(measures).map((measure) => ({
+    measure,
+    ...Object.fromEntries(split.cutoffs.map((row) => [row.window, row[measure]])),
+  }))}
+  names={measures}
+/>
+
+Look at what the five-read filter does in January 2016. It removes {percent(1 - cutoff.B.core_works / cutoff.B.works)} of the works, which sounds brutal, and {((1 - cutoff.B.core_reads / cutoff.B.reads) * 100).toFixed(1)}% of the reads, which sounds like nothing. Both are true. A great many books have been read by one or two people, and together those books account for almost no reading. We use the filter to choose what a model trains on. It doesn't erase anybody's history, and it doesn't decide whom we test.
+
+The last row is the catalog: the books we are willing to recommend. A book enters it with 50 ratings, and it has to have them *by the cutoff*. The catalog grows from one year to the next, as a real one would.
+
+### The books we can't recommend
+
+A strict catalog has a price, and it is better to see it now than to be puzzled by it later. Here is what each window asks for. Window C is missing from the next two tables on purpose. We will look at it once, at the end.
+
+<DataTable
+  caption="What each window asks a model to predict. Books added in bulk are not predicted."
+  columns={[
+    { key: "window", label: "Window" },
+    { key: "reads", label: "Reads", format: "count" },
+    { key: "targets", label: "To predict", format: "count" },
+    { key: "readers", label: "Readers", format: "count" },
+    { key: "readers_with_5_reads", label: "With five earlier reads", format: "count" },
+  ]}
+  rows={split.windows}
+  names={windowNames}
+/>
+
+<DataTable
+  caption="Where the books to predict stood at the cutoff, as a share of all of them."
+  columns={[
+    { key: "window", label: "Window" },
+    { key: "in_catalog", label: "In the catalog", format: "percent" },
+    { key: "too_few_ratings", label: "Too few ratings", format: "percent" },
+    { key: "never_read", label: "Never read before", format: "percent" },
+  ]}
+  rows={split.windows}
+  names={windowNames}
+/>
+
+In 2016, {percent(1 - asked.B.in_catalog)} of what people read was not in the catalog when the year began. Some of it was too obscure. Some of it did not exist yet: new books come out, and people like new books. No model of ours can suggest those, however clever it is. A test that shuffled the reads would have hidden this completely.
+
+### Two leaks we could not close
+
+We have been strict, but not perfect.
+
+The first is that the dataset keeps only the latest version of each record. If somebody read a book in 2014 and changed their rating in 2016, we see the new rating and have no way of knowing there was an old one. A small share of the early reads were edited after a cutoff, and we can't tell what changed.
+
+The second is subtler. Whether a day counts as a bulk import depends on how many of the books added that day were *ever* read, and some of them were finished after the window closed. So a few books are missing from the list we ask a model to predict because of something that happened later. It changes which questions we ask, in training the ranking models and in testing. It never tells a model anything about a reader or a book that wasn't known at the time.
 
 ## What the files could not tell us
 

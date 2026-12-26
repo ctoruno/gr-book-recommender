@@ -111,7 +111,8 @@ GPU steps are thin Modal wrappers around functions in `src/grbookrec/`. The same
 
 | Window | Period (D-065) | Used for |
 |---|---|---|
-| A | Through 2015 | Train the two-tower and baselines. Its last two months are for early stopping. |
+| A | Through 2015 | Train the two-tower and baselines |
+| `validation` | November and December 2015, the end of A | Early stopping and settings of the retrieval models |
 | B | 2016 | Train and choose rankers |
 | C | January to October 2017 | Reporting only |
 
@@ -184,6 +185,7 @@ Checked on 2026-12-23:
 - DuckDB scans all 228,648,342 interactions on the laptop with a 12 GB memory limit. The fields the probe needs take 1.6 GB as Parquet. The raw files take 88 GB, and the Open Library dump is 12.7 GB, so everything fits in the free disk space (003).
 - `pipelines/ingest.py` converts the six raw files to Parquet on the laptop in about 7 minutes, with peak memory of 6.6 GB. The tables take 5.4 GB, of which interactions are 3.6 GB. No value failed its type, and row counts and empty shares match the probe (004).
 - `pipelines/clean.py` turns those tables into works, editions and reads on the laptop in about 3 minutes, with peak memory of 12.4 GB. They take 1.6 GB: 1,285,209 works and 106,932,913 reads. 84% of works have a tag, and only 8 of the 208,881 without one have 50 or more reads (005).
+- `pipelines/split.py` builds the 5-core, catalog and book aggregates for all three cutoffs on the laptop in under 2 minutes, with peak memory of 11.4 GB. The tables take 71 MB. The catalog has 125,851 works before window B and 147,422 before window C. About 30% of the books to predict in window B aren't in it (006).
 - The series file has no position for each book. It can only be read from titles, for 56% of the books in a series (003).
 
 Still to verify:
