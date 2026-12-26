@@ -8,7 +8,6 @@ When a question is answered, record the decision in `docs/decisions.md` and remo
 |---|---|---|---|
 | Q3 | Is the Netlify account on a credit-based plan or a legacy one? | Assume credit-based | 024 |
 | Q6 | Should experiment settings live in YAML files under `configs/`, checked by Pydantic? The brief puts configuration in `config.py`, while the design document uses YAML. | Yes for experiments. `config.py` keeps paths and secrets. | 008 |
-| Q7 | When evaluating on windows B and C, are the baselines refit? | No. All models train on window A. User histories and popularity counts run up to the start of the evaluated window. | 007 |
 | Q8 | What is the user's own domain? | Stay on `netlify.app` | After launch |
 
 ## For other people

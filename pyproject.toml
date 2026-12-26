@@ -10,6 +10,8 @@ authors = [{ name = "Carlos A. Toruño Paniagua" }]
 dependencies = [
     "duckdb>=2.0.1",
     "modal>=1.7.1",
+    "numpy>=2.5.5",
+    "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
 ]
 

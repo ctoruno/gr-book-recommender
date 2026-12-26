@@ -1,0 +1,196 @@
+---
+title: Retrieval
+description: Finding 200 plausible books in a very large catalog, quickly.
+sidebar:
+  badge:
+    text: In progress
+    variant: caution
+---
+
+import DataTable from "../../../components/DataTable.astro";
+import ResultsTable from "../../../components/ResultsTable.astro";
+import evaluation from "../../../data/evaluation.json";
+import popularity from "../../../data/results/popularity.json";
+
+export const percent = (value) => `${(value * 100).toFixed(0)}%`;
+export const count = (value) => value.toLocaleString("en-US");
+export const scored = Object.fromEntries(evaluation.windows.map((row) => [row.window, row]));
+export const rare = scored.B.popularity_groups[0];
+export const famous = scored.B.popularity_groups.at(-1);
+export const works = scored.B.popularity_groups.reduce((sum, row) => sum + row.works, 0);
+export const results = [popularity];
+export const year = popularity.windows.find((row) => row.window === "B");
+export const everyone = year.slices.find((row) => row.slice === "all");
+export const recallColumns = {
+  recall_at_10: "Recall@10",
+  recall_at_50: "Recall@50",
+  recall_at_100: "Recall@100",
+  recall_at_200: "Recall@200",
+};
+
+A visitor has named five books. Somewhere in the catalog are the ones they would love next. In this step we don't need to know which is best. We need a list of 200 that contains the good ones, and we need it in milliseconds.
+
+## First, something to beat
+
+Before the clever model, we will build three simple ones. Each captures a different idea of what a recommendation is:
+
+- **[Popularity](/docs/glossary/#popularity-baseline)** recommends what everyone is reading. It knows nothing about you, and it is surprisingly hard to beat.
+- **[Matrix factorization](/docs/glossary/#matrix-factorization--implicit-als)** looks only at who read what. It finds readers with habits like yours, without knowing what any book is about.
+- **[Content similarity](/docs/glossary/#content-based-filtering)** looks only at the descriptions. It finds books that sound like the ones you named, without knowing whether anyone enjoyed them.
+
+The last two make opposite bets, on behavior and on content, and each fails where the other works. Behavior says nothing about a book with few readers. Content can't tell a masterpiece from an imitation with a similar blurb. Our model will try to use both, so it has to beat both to be worth its trouble.
+
+## Agreeing on the rules first
+
+It is tempting to build the models and then think about how to compare them. By then we would have a favorite, and every open question would have a convenient answer. So we wrote the rules down first, and every model will be scored by the same code.
+
+We stand at the start of a [window](/docs/data/) and look back. A model sees what each reader had read by that day, and hands us a ranked list of up to 200 books from the catalog, leaving out the ones it knows they have read. Then we turn around and look at what they really read next.
+
+**Which books count?** Only those in the catalog. In 2016, {percent(1 - scored.B.share_in_catalog)} of what our readers read wasn't in it, because it was too obscure or too new. We could count those books as misses, but they would lower every score by the same limit, and we would be grading the catalog instead of the models. So we leave them out and show you the share, because a visitor would feel their absence even if our score doesn't.
+
+**Which readers count?** Those with at least three books behind them, and at least one catalog book ahead. In 2016, {count(scored.B.too_few_reads)} readers had fewer than three. Most had just joined and had none at all, and nobody can personalize for a stranger who says nothing.
+
+<DataTable
+  caption="Who we score, and on what. The last column is the share of their reading that was in the catalog."
+  columns={[
+    { key: "window", label: "Window" },
+    { key: "readers", label: "Active readers", format: "count" },
+    { key: "scored", label: "Scored", format: "count" },
+    { key: "books_to_predict", label: "Books to predict", format: "count" },
+    { key: "share_in_catalog", label: "In the catalog", format: "percent" },
+  ]}
+  rows={evaluation.windows}
+  names={{ validation: "November and December 2015", B: "B (2016)" }}
+/>
+
+**What if a model finds nothing?** The reader scores zero and stays in the average. Dropping them would be the easiest way in the world to look good.
+
+### Three questions, three scores
+
+[Recall@k](/docs/glossary/#recallk) asks how much of what someone went on to read was in our first *k* suggestions. It is the right question for retrieval, whose only job is not to lose the good books. It has a quirk at small *k*: a reader who finished 40 books in a year can't have more than a quarter of them in a list of ten. So a low Recall@10 is partly arithmetic. Use it to compare models, not to judge one.
+
+[NDCG@10](/docs/glossary/#ndcgk) asks whether the best books are at the top. A book the reader rated 5 is worth more than one they rated 4, which is worth more than one they merely read, and every step down the list costs something. It compares the result with the best list that reader could have had, so it doesn't share the quirk.
+
+[MRR](/docs/glossary/#mrr) asks how far you have to scroll to reach the first good book.
+
+Beside those we keep an eye on [coverage](/docs/glossary/#coverage--novelty): how much of the catalog is ever suggested to anybody. A model can score well by showing everyone the same few hundred books. That isn't cheating, but you should know.
+
+### Readers like you
+
+An average over everyone is mostly an average over people with long histories. Our visitors won't have one. So we also score two groups that resemble them.
+
+The first is simply the readers who had three to seven books at the time. They are real, but they are few, and new members may not read like you.
+
+The second is a small experiment. We take each reader with at least five books they rated 4 or 5, draw five to seven of those at random, and hide the rest. The model knows only what [the app](/docs/app/) would know. This is a harsh test. If it suggests a book the reader finished years ago, that counts as a wrong answer, because the app couldn't have known either.
+
+## The first score
+
+Popularity needs almost no code: count what everyone read in the last three months, and suggest the top of the list. Why three? We tried three, six and twelve months and all of history on the last two months of 2015, and the shortest did best. Books have seasons. A baseline deserves that care, since beating a weak one proves nothing.
+
+<ResultsTable
+  caption="Recall in 2016, with 95% intervals. Simulated visitors are the readers of whom we show the model only five to seven favorites."
+  results={results}
+  window="B"
+  columns={recallColumns}
+/>
+
+<ResultsTable
+  caption="The top of the list in 2016, and the share of the catalog suggested to at least one reader."
+  results={results}
+  window="B"
+  columns={{
+    ndcg_at_10: "NDCG@10",
+    mrr: "MRR",
+    coverage_at_10: "Coverage, top 10",
+    coverage_at_200: "Coverage, top 200",
+  }}
+/>
+
+So a list that ignores the reader completely, and is almost the same for everybody, still holds {percent(everyone.metrics.recall_at_200.value)} of what they went on to read. That is the number to beat. It is also why a model that reports "we found one book in ten" without a baseline has told you nothing.
+
+Look at the readers with short histories. Popularity's recall is *better* for them than for everyone. A likely reason is that people who have read little tend to start with the famous books, while people who have read hundreds have already finished those. Our visitors may therefore be harder to impress than the average suggests: for them, the simple method is a stronger rival.
+
+The simulated visitors do slightly worse than everyone, although most of them are the same people. We hid their history, so the list wastes places on famous books they have already read.
+
+And see how small the coverage is. With 200 places per reader and hundreds of thousands of readers, popularity shows only {(everyone.coverage_at_200 * 100).toFixed(1)}% of the catalog to anyone.
+
+We use a second, earlier window to settle questions such as those three months, so that 2016 stays as fresh as possible. Its numbers are here for the record. They can't be compared directly with the ones above, because people read less in two months than in a year.
+
+<ResultsTable
+  caption="Recall at the end of 2015, the window for choosing settings."
+  results={results}
+  window="validation"
+  columns={recallColumns}
+/>
+
+### What the interval says, and what it doesn't
+
+Suppose we had met a different crowd of readers. How much would the score move? We can't meet them, but we can imitate them: draw readers from our own crowd at random, with repeats, until we have as many as before, and compute the score again. Do that a thousand times, and the middle 95% of the results is the interval in the tables. This is the [bootstrap](/docs/glossary/#paired-bootstrap) ([Efron & Tibshirani 1993](/docs/references/)).
+
+Our intervals are narrow, because we have hundreds of thousands of readers. Don't mistake that for certainty. They tell us about the luck of *which readers* we met. They say nothing about another year, about people who don't use Goodreads, or about a mistake in our rules.
+
+When we have two models, we will compare them reader by reader, on the same thousand crowds. Some readers are easy for every model and some are hard, and looking at the difference for each one removes that noise.
+
+### Where popularity fails
+
+<ResultsTable
+  caption="Recall@200 in 2016, by how many ratings a book had when the year began. The first row holds the rare books."
+  results={results}
+  window="B"
+  by="popularity_groups"
+  columns={{ recall_at_200: "Recall@200" }}
+/>
+
+This table explains the ones above. The {count(famous.works)} most-rated books are {((famous.works / works) * 100).toFixed(1)}% of the catalog, and they received {percent(famous.books_to_predict / scored.B.books_to_predict)} of the reading we try to predict. Popularity finds {percent(year.popularity_groups.at(-1).recall_at_200.value)} of that. The rarest group is {percent(rare.works / works)} of the catalog and {percent(rare.books_to_predict / scored.B.books_to_predict)} of the reading, and there popularity finds {percent(year.popularity_groups[0].recall_at_200.value)}, because a book with few readers doesn't reach the top of a list of the most read.
+
+That is where a better model has room to show its worth. If ours improves only the bottom row, it has learned to be popular. We want it to find something in the first.
+
+## Turning books and readers into points on a map
+
+Picture an enormous map where every book is a point, and similar books sit near each other. If we could place a reader on the same map, recommending would be easy: look at what is nearby.
+
+A [two-tower model](/docs/glossary/#two-tower-model-dual-encoder-dssm) learns such a map. One network, the book tower, turns a book into a point. Another, the user tower, turns a reading history into a point. We train them together, so that readers land close to the books they went on to read.
+
+What makes this fast is that the towers never look at each other until the very end. We can place all the books on the map in advance, and only the visitor has to be placed when they arrive. What makes it limited is the same thing. The model can't notice a detail such as "this is the sequel to what you just read", because it never sees the reader and the book side by side. We accept that here, because the ranking step exists to repair it.
+
+## What the book tower reads
+
+The book tower will combine a book's description, tags, author, genres and a few numbers such as its length.
+
+The description needs the most thought. We could count words, but then "gripping" and "page-turner" would have nothing in common. We could train a language model on our own data, which would fit best, but every training step would change the meaning of every description, and we would pay to recompute them all. We will take a [sentence model](/docs/glossary/#sentence-transformers) that already understands English, run it once and save the result. It isn't tuned to the taste of readers, and we accept that in exchange for a cost we can afford.
+
+The tower also gets the book's identity, so it can learn what no description says. That is dangerous: identity is such an easy answer that the model could memorize famous books and ignore everything else. So during training we will hide it at random, a trick called [ID dropout](/docs/glossary/#id-dropout-dropoutnet). The model then has to learn to manage without it, which is exactly the situation of a new book.
+
+## Why the user tower doesn't know who you are
+
+The classic method learns a separate set of numbers for every user. It works well for people who were there during training. None of our visitors were.
+
+So the user tower will never see a user's identity, only a list of books: the last 50 at most, averaged, with more weight on the recent and the well-loved ones. Averaging is crude. It forgets the order, and a reader who loves both space opera and military history may land somewhere in between. More elaborate networks handle these problems, at a higher price in computation and tuning. [SASRec](/docs/glossary/#sasrec), for example, reads the history in order, so it can notice that someone has just finished the first two books of a trilogy. [Multi-interest models](/docs/glossary/#multi-interest-models-mind-comirec) give each reader several points on the map instead of one, so our reader could have one among the space operas and another among the military histories. We start with the version that is simple and works for strangers.
+
+One gap remains. The people in our data have often read dozens or hundreds of books, and a visitor gives us five to seven. A model that has only seen long histories would be lost. So for a good share of the training examples, we will [cut the history down](/docs/glossary/#history-truncation-augmentation) to a handful of books, and the model will practice on the situation it is going to face.
+
+## Learning from what readers didn't choose
+
+To learn that a reader belongs near one book, the model must also learn what they belong far from. Comparing against the whole catalog at every step would be exact, and far too slow.
+
+There is a neat shortcut. We train on thousands of reader–book pairs at a time, so for each reader, the books of all the others can serve as [the wrong answers](/docs/glossary/#in-batch-negatives). They cost nothing extra, since we have computed them already.
+
+But look at who ends up in the role of wrong answer. A bestseller appears in many pairs, so it gets pushed away again and again, simply for being popular. The model would learn to avoid good books because they are well known. The remedy is the [logQ correction](/docs/glossary/#logq-correction): we work out how likely each book was to show up as a wrong answer, and adjust its score to compensate.
+
+It is easy to get this subtly wrong. We limit how many examples each heavy reader contributes, which changes how often each book shows up. The correction must use those real odds, not the simple count of readers.
+
+## Searching the map
+
+With 200 candidates to find, we need the nearest books to a point. Large companies use approximate search, which is faster and sometimes misses. We expect a catalog small enough to compare against every single book in milliseconds, so we will use [exact search](/docs/glossary/#faiss-flat-ivf-pq) and have one less thing to tune.
+
+A small detail matters here. We remove the books a reader already knows *before* taking the top 200. If we did it afterwards, the list would fill up with books they have read, and little would be left.
+
+## How we will know if it works
+
+The main question is simple: of the books a reader went on to read, how many are in our 200? That is [Recall@200](/docs/glossary/#recallk), and it is the ceiling for everything that follows.
+
+We will compare against the full catalog. Many papers save time by ranking the right book among a hundred random ones, but that shortcut can reverse the order of two models ([Krichene & Rendle 2020](/docs/references/)).
+
+We will also look at the groups that an average hides: rarely read books, and above all readers with only a few books, since they resemble our visitors. And if the two-tower model loses to a simple method, it gets one more round of improvement with a time limit. After that, we use whichever did best on validation data.
+
+Whatever wins, it hands us 200 plausible books in a rough order. Making that order good is the job of [ranking](/docs/ranking/).
