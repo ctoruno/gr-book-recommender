@@ -182,6 +182,7 @@ Checked on 2026-12-23:
 - Pages at `/docs/...`, a home page and `/app` work side by side in one Starlight site. Docs files go in `site/src/content/docs/docs/`.
 - The six raw files match the official archives by CRC-32 and size. Field types, missing values and file sizes are in `site/src/data/data-probe.json`, written by `pipelines/probe.py` (003).
 - DuckDB scans all 228,648,342 interactions on the laptop with a 12 GB memory limit. The fields the probe needs take 1.6 GB as Parquet. The raw files take 88 GB, and the Open Library dump is 12.7 GB, so everything fits in the free disk space (003).
+- `pipelines/ingest.py` converts the six raw files to Parquet on the laptop in about 7 minutes, with peak memory of 6.6 GB. The tables take 5.4 GB, of which interactions are 3.6 GB. No value failed its type, and row counts and empty shares match the probe (004).
 - The series file has no position for each book. It can only be read from titles, for 56% of the books in a series (003).
 
 Still to verify:
@@ -190,7 +191,6 @@ Still to verify:
 |---|---|
 | **Verify:** the hook setting `onFailure` blocks a call when the guard itself fails. The guard and gitleaks run on Windows, and the installed Claude Code (2.1.357) is newer than the 2.1.295 it needs. | 001 |
 | **Verify:** Netlify's built-in skip rule builds the first deploy of a new branch. If it doesn't, always build when `CACHED_COMMIT_REF` equals `COMMIT_REF`. | 024 |
-| **Verify:** converting 229M interactions fits in memory and disk | 004 |
 | **Verify:** ALS on the full window A matrix fits in 32 GB | 008 |
 | **Verify:** a CPU-only PyTorch build can be locked for CI and the API, and a CUDA build for GPU runs | 009 |
 | **Verify:** batch size 4,096 fits on the chosen GPU | 011 |

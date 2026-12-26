@@ -19,7 +19,7 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["pipelines"]
+pythonpath = ["pipelines", "tests"]
 addopts = ["--strict-markers", "--import-mode=importlib", "-m", "not live and not site"]
 markers = [
     "live: contacts real outside systems. Run by hand with `uv run pytest -m live`.",
@@ -35,7 +35,7 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pyright]
 include = ["src", "pipelines", "tests"]
-extraPaths = ["pipelines"]
+extraPaths = ["pipelines", "tests"]
 venvPath = "."
 venv = ".venv"
 

@@ -34,6 +34,7 @@ The two papers marked *UCSD Book Graph* introduced the dataset this project is b
 - Huang, P.-S., He, X., Gao, J., Deng, L., Acero, A., & Heck, L. (2013). *Learning Deep Structured Semantic Models for Web Search using Clickthrough Data* (DSSM). CIKM.
 - Jean, S., Cho, K., Memisevic, R., & Bengio, Y. (2015). *On Using Very Large Target Vocabulary for Neural Machine Translation.* ACL.
 - Järvelin, K., & Kekäläinen, J. (2002). *Cumulated Gain-Based Evaluation of IR Techniques.* ACM TOIS.
+- Ji, Y., Sun, A., Zhang, J., & Li, C. (2023). *A Critical Study on Data Leakage in Recommender System Offline Evaluation.* ACM TOIS.
 - Johnson, J., Douze, M., & Jégou, H. (2019). *Billion-Scale Similarity Search with GPUs* (FAISS). IEEE Transactions on Big Data.
 - Kang, W.-C., & McAuley, J. (2018). *Self-Attentive Sequential Recommendation* (SASRec). ICDM.
 - Ke, G., et al. (2017). *LightGBM: A Highly Efficient Gradient Boosting Decision Tree.* NeurIPS.
@@ -62,6 +63,7 @@ The two papers marked *UCSD Book Graph* introduced the dataset this project is b
 - Wan, M., Misra, R., Nakashole, N., & McAuley, J. (2019). *Fine-Grained Spoiler Detection from Large-Scale Review Corpora.* ACL. *(UCSD Book Graph)*
 - Wang, R., et al. (2021). *DCN V2: Improved Deep & Cross Network and Practical Lessons for Web-scale Learning to Rank Systems.* WWW.
 - Wang, W., et al. (2020). *MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers.* NeurIPS.
+- Wolpert, D. H. (1992). *Stacked Generalization.* Neural Networks.
 - Yang, J., et al. (2020). *Mixed Negative Sampling for Learning Two-tower Neural Networks in Recommendations.* WWW Companion.
 - Yi, X., et al. (2019). *Sampling-Bias-Corrected Neural Modeling for Large Corpus Item Recommendations.* RecSys.
 - Zhou, G., et al. (2018). *Deep Interest Network for Click-Through Rate Prediction.* KDD.

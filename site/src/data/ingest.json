@@ -1,0 +1,46 @@
+{
+  "tables": [
+    {
+      "table": "books",
+      "file": "goodreads_books.json",
+      "rows": 2360655,
+      "raw_bytes": 9202235168,
+      "parquet_bytes": 1700000000
+    },
+    {
+      "table": "authors",
+      "file": "goodreads_book_authors.json",
+      "rows": 829529,
+      "raw_bytes": 105936030,
+      "parquet_bytes": 13000000
+    },
+    {
+      "table": "works",
+      "file": "goodreads_book_works.json",
+      "rows": 1521962,
+      "raw_bytes": 731417762,
+      "parquet_bytes": 48000000
+    },
+    {
+      "table": "series",
+      "file": "goodreads_book_series.json",
+      "rows": 400390,
+      "raw_bytes": 111053828,
+      "parquet_bytes": 12000000
+    },
+    {
+      "table": "genres",
+      "file": "goodreads_book_genres_initial.json",
+      "rows": 2360655,
+      "raw_bytes": 199903667,
+      "parquet_bytes": 18000000
+    },
+    {
+      "table": "interactions",
+      "file": "goodreads_interactions_dedup.json",
+      "rows": 228648342,
+      "raw_bytes": 77644530764,
+      "parquet_bytes": 3600000000
+    }
+  ]
+}

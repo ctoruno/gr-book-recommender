@@ -19,8 +19,8 @@ Statuses: `done`, `next`, `planned`, `blocked`. Exactly one feature is `next`. E
 
 | # | Feature | Status | Delivers | Proven by |
 |---|---|---|---|---|
-| 004 | ingest | next | Raw JSON converted to Parquet on the laptop, with a data manifest | Converted synthetic files match their source rows and types; row counts match the probe on real data (`live`); peak memory stays under 24 GB `[manual]` |
-| 005 | clean | planned | Editions collapsed into works, normalized tags, English filter, positives | Two editions of one work become one work; to-read shelving is never a positive; removed shelves never appear as tags; the book file's rating snapshots never reach the output tables |
+| 004 | ingest | done | Raw JSON converted to Parquet on the laptop, with a data manifest | Converted synthetic files match their source rows and types; row counts match the probe on real data (`live`); peak memory stays under 24 GB `[manual]` |
+| 005 | clean | next | Editions collapsed into works, normalized tags, English filter, positives | Two editions of one work become one work; to-read shelving is never a positive; removed shelves never appear as tags; the book file's rating snapshots never reach the output tables |
 | 006 | temporal-split | planned | Windows A, B and C, plus catalog, k-core and book aggregates as of each cutoff | Changing any interaction after a cutoff leaves every table for that cutoff unchanged; loading window C outside a reporting run raises an error |
 | 007 | evaluation-harness | planned | Recall@k, NDCG@k, MRR, coverage, bootstrap intervals, slices, metrics export, site results table, popularity baseline | Metrics match hand-computed examples; users with no hit score zero; exported JSON passes its schema and renders on the site |
 | 008 | als-baseline | planned | Implicit ALS trained on window A, with fold-in for user histories, tracked in MLflow | ALS recovers planted groups in the synthetic graph; a rerun with the same seed gives the same metrics |
