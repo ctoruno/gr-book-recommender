@@ -27,7 +27,7 @@ def test_ac10_report_holds_only_names_and_numbers() -> None:
 def test_ac14_page_shows_the_report() -> None:
     assert PAGE.exists(), "No built site. Run `npm run build --prefix site` first."
     html = PAGE.read_text(encoding="utf-8")
-    assert 'data-page-status="In progress"' in html
+    assert 'data-page-status="Done"' in html
     table = html[html.index("Each table after the conversion") :]
     table = table[: table.index("</table>")]
     for row in json.loads(REPORT.read_text(encoding="utf-8"))["tables"]:

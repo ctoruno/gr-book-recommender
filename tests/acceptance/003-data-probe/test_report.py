@@ -64,7 +64,7 @@ def test_ac10_report_holds_only_schemas_and_aggregates() -> None:
 def test_ac14_page_shows_the_report() -> None:
     assert PAGE.exists(), "No built site. Run `npm run build --prefix site` first."
     html = PAGE.read_text(encoding="utf-8")
-    assert 'data-page-status="In progress"' in html
+    assert 'data-page-status="Done"' in html
     report = json.loads(REPORT.read_text(encoding="utf-8"))
     for row in report["reads_per_year"]:
         for rule in ("added", "updated", "read_only", "read_else_added", "later"):

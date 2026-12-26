@@ -522,6 +522,48 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Decision:** Works marked as periodicals, articles or "not a book" are kept.
 - **Rationale:** *TODO: add.* Proposed in the 005 spec and approved without comment. The reason given with the proposal: they hold about 0.4% of reads, and no decision excludes them.
 
+## D-075: A third cutoff for the end of window A
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Decision:** The last two months of window A, November and December 2015, are a window called `validation`, with its own 5-core, catalog and aggregates as of 2015-11-01. It is for early stopping and settings of the retrieval models. This adds to D-065.
+- **Rationale:** *TODO: add.* Proposed in the 006 spec and approved without comment. The reason given with the proposal: a filter computed at the end of 2015 would already know what happened in those two months.
+
+## D-076: The catalog counts ratings, not reads
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Decision:** A work is in the served catalog when it has at least 50 ratings before the cutoff. Reads without a rating don't count.
+- **Rationale:** *TODO: add.* Proposed in the 006 spec and approved without comment. The reason given with the proposal: the technical plan says ratings. It makes the catalog about 4–5% smaller than counting reads would.
+
+## D-077: Aggregates count every earlier read
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Decision:** Counts, average ratings and variances use all reads before the cutoff, not only those in the 5-core.
+- **Rationale:** *TODO: add.* Proposed in the 006 spec and approved without comment. The reason given with the proposal: none was given beyond listing it as a choice in the spec.
+
+## D-078: The 5-core is for training only
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Decision:** The 5-core in D-043 chooses the reads a model trains on. Histories and books to predict keep every reader and work, including readers with a short history and works outside the catalog.
+- **Rationale:** *TODO: add.* Proposed in the 006 spec and approved without comment. The reason given with the proposal: feature 007 decides who and what is scored.
+
+## D-079: Bulk imports are not predicted in `validation` either
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Decision:** The rule in D-067 for windows B and C also applies to `validation`.
+- **Rationale:** *TODO: add.* Proposed in the 006 spec and approved without comment. The reason given with the proposal: `validation` then measures the same thing as window B.
+
+## D-080: Uses of window C are logged in a committed file
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Decision:** Window C loads only inside a reporting run, which adds a line to `docs/window-c-log.jsonl` with the date, purpose, git commit and whether there were uncommitted changes.
+- **Rationale:** *TODO: add.* Proposed in the 006 spec and approved without comment. The reason given with the proposal: none was given beyond the technical plan's rule that each use is logged.
+
 ---
 
 ## Template

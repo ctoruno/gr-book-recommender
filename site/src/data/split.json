@@ -1,0 +1,59 @@
+{
+  "cutoffs": [
+    {
+      "window": "validation",
+      "reads": 77385361,
+      "users": 658311,
+      "works": 995718,
+      "core_reads": 76316152,
+      "core_users": 596229,
+      "core_works": 515832,
+      "catalog_works": 122356,
+      "rounds": 5
+    },
+    {
+      "window": "B",
+      "reads": 79782544,
+      "users": 672709,
+      "works": 1020220,
+      "core_reads": 78690722,
+      "core_users": 609473,
+      "core_works": 530542,
+      "catalog_works": 125851,
+      "rounds": 5
+    },
+    {
+      "window": "C",
+      "reads": 95157240,
+      "users": 775727,
+      "works": 1166575,
+      "core_reads": 93927265,
+      "core_users": 702210,
+      "core_works": 619817,
+      "catalog_works": 147422,
+      "rounds": 5
+    }
+  ],
+  "windows": [
+    {
+      "window": "validation",
+      "reads": 2397183,
+      "targets": 1710202,
+      "readers": 234361,
+      "readers_with_5_reads": 218528,
+      "in_catalog": 0.777686,
+      "too_few_ratings": 0.185406,
+      "never_read": 0.036907
+    },
+    {
+      "window": "B",
+      "reads": 15374696,
+      "targets": 11390677,
+      "readers": 460910,
+      "readers_with_5_reads": 353589,
+      "in_catalog": 0.695405,
+      "too_few_ratings": 0.185619,
+      "never_read": 0.118976
+    }
+  ]
+}
