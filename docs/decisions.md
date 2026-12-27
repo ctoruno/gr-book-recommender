@@ -655,6 +655,55 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Decision:** `grbookrec.tracking` switches off the usage reports that MLflow sends by default.
 - **Rationale:** *TODO: add.* Proposed in the 008 spec and approved without comment. The reason given with the proposal: none was given beyond them being on by default.
 
+## D-094: Embeddings are made on the laptop
+
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** The titles and descriptions are encoded on the laptop's processor, not on a Modal GPU. The roadmap's GPU run for 009 is dropped.
+- **Rationale:** *TODO: add.* Recommended in the 009 spec and approved. The reason given with the recommendation: D-003 says to use the laptop for whatever it can handle, and Modal would need extra code and the descriptions sent elsewhere.
+
+## D-095: Titles and descriptions are a second exception to the no-future-data rule
+
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Titles and descriptions are used as they stood in late 2017, and the site discloses it. This adds to D-007, which named shelf tags as the only exception.
+- **Rationale:** *TODO: add.* Recommended in the 009 spec and approved. The reason given with the recommendation: no earlier version exists, only 0.08% of descriptions mention 2016 or 2017, and without them the project loses the content baseline and the two-tower's main content signal.
+
+## D-096: MiniLM encodes the descriptions
+
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** The frozen model in D-046 is `all-MiniLM-L6-v2` at a pinned revision, not `bge-small-en-v1.5`.
+- **Rationale:** *TODO: add.* Proposed in the 009 spec and approved without comment. The reason given with the proposal: the bigger model did no better on a sample of `validation`, and took more than twice as long.
+
+## D-097: The text is the title and the description
+
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Each book is encoded as `title. description`, or as its title alone when it has no description.
+- **Rationale:** *TODO: add.* Proposed in the 009 spec and approved without comment. The reason given with the proposal: description only did equally well, and with the title there is one rule for every book.
+
+## D-098: Texts are cut at 256 tokens
+
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** The model reads the first 256 tokens of a text and ignores the rest. That cuts 24% of the catalog's books and leaves out 11% of all text. The site says so. The alternatives were to read long texts in pieces, or to use a model with a longer limit.
+- **Rationale:** *TODO: add.* The user chose to keep the limit and disclose it, after a trial in which reading more gave no overall gain.
+
+## D-099: Content kNN uses a centered, unweighted average
+
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** The average vector of the catalog is subtracted from every book, and a reader is the plain average of their catalog books. Ratings are not used as weights.
+- **Rationale:** *TODO: add.* Proposed in the 009 spec and approved without comment. The reason given with the proposal: on a sample of `validation`, centering helped and rating weights didn't.
+
+## D-100: Only catalog books are encoded
+
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Decision:** Vectors exist for the 147,422 works in the catalog of any window, not for every work in the 5-core.
+- **Rationale:** *TODO: add.* Proposed in the 009 spec and approved without comment. The reason given with the proposal: it is the same choice as for ALS (D-091), and the cache can be extended if 010 needs more.
+
 ---
 
 ## Template

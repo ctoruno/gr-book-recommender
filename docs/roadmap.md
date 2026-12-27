@@ -24,13 +24,13 @@ Statuses: `done`, `next`, `planned`, `blocked`. Exactly one feature is `next`. E
 | 006 | temporal-split | done | Windows A, B and C, plus catalog, k-core and book aggregates as of each cutoff | Changing any interaction after a cutoff leaves every table for that cutoff unchanged; loading window C outside a reporting run raises an error |
 | 007 | evaluation-harness | done | Recall@k, NDCG@k, MRR, coverage, bootstrap intervals, slices, metrics export, site results table, popularity baseline | Metrics match hand-computed examples; users with no hit score zero; exported JSON passes its schema and renders on the site |
 | 008 | als-baseline | done | Implicit ALS trained on window A, with fold-in for user histories, tracked in MLflow | ALS recovers planted groups in the synthetic graph; a rerun with the same seed gives the same metrics |
-| 009 | text-embeddings | next | Cached description embeddings and the content kNN baseline | Rerunning encodes nothing twice; a missing description gets a defined fallback; the cost estimate is shown and approved before the GPU run `[manual]` |
+| 009 | text-embeddings | done | Cached description embeddings and the content kNN baseline | Rerunning encodes nothing twice; a missing description gets a defined fallback; the whole catalog is encoded on the laptop, without a GPU `[manual]` |
 
 ## Phase 2: Retrieval
 
 | # | Feature | Status | Delivers | Proven by |
 |---|---|---|---|---|
-| 010 | two-tower-model | planned | Book tower, user tower, loss, logQ, data loader, and training on a small laptop sample | Outputs have unit length; loss matches a hand-computed batch; logQ matches the simulated sampling rate; no history item is dated on or after its target; the model overfits a tiny batch |
+| 010 | two-tower-model | next | Book tower, user tower, loss, logQ, data loader, and training on a small laptop sample | Outputs have unit length; loss matches a hand-computed batch; logQ matches the simulated sampling rate; no history item is dated on or after its target; the model overfits a tiny batch |
 | 011 | two-tower-training | planned | One full training run on a Modal GPU, with a checkpoint, a metrics log file and a script that imports it into MLflow | A short run resumes from its checkpoint; an imported log matches the metrics in the file; the run manifest records seed, data version, code version and cost; the full run is approved first `[manual]` |
 | 012 | retrieval-evaluation | planned | FAISS index, comparison with all baselines, slices, results with and without tags | Search returns the same top 200 as brute force; history books never appear in the results; the exported metrics include every baseline and slice |
 

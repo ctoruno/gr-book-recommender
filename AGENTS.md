@@ -72,7 +72,7 @@ Rules 1–14 come from the kickoff brief. Rules 15–20 come from the kickoff in
 
 15. Never publish or commit raw dataset files, user-level records, book descriptions, embeddings or model weights. This covers the site, the API and the repository.
 16. Never start a GPU job without the user's go-ahead for that run. Give a cost estimate when asking.
-17. Every count, average, filter and feature used for a time window comes only from interactions before that window starts. Shelf tags are the one exception, and it must be disclosed wherever results appear.
+17. Every count, average, filter and feature used for a time window comes only from interactions before that window starts. Shelf tags, and titles and descriptions, are the only exceptions, and they must be disclosed wherever results appear.
 18. Never use window C to choose a model, feature or setting. It is for reporting only.
 19. Define each feature once in `grbookrec.features`, and use it in both training and serving. Never add a feature that serving can't compute for a visitor with 5–7 books.
 20. Never overwrite a published artifact version. Create a new one.
