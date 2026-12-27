@@ -1,0 +1,18 @@
+{
+  "encoding": {
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "text": "title. description",
+    "max_tokens": 256
+  },
+  "texts": {
+    "works": 147422,
+    "median_tokens": 188,
+    "median_words": 141,
+    "works_cut": 35482,
+    "share_of_works_cut": 0.240683,
+    "median_share_lost": 0.184713,
+    "share_of_works_losing_half": 0.015534,
+    "share_of_all_tokens_lost": 0.111568
+  }
+}

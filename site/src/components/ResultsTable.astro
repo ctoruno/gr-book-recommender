@@ -37,7 +37,11 @@ const {
   difference = false,
 } = Astro.props;
 
-const models: Record<string, string> = { popularity: "Popularity", als: "ALS" };
+const models: Record<string, string> = {
+  popularity: "Popularity",
+  als: "ALS",
+  content: "Content",
+};
 const slices: Record<string, string> = {
   all: "Everyone",
   short_history: "3–7 earlier reads",

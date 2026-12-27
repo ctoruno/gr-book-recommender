@@ -1,0 +1,552 @@
+{
+  "model": "content",
+  "git_commit": "be9fcebada23fecb584718aa32e3f7f850ab4b30",
+  "uncommitted_changes": true,
+  "seed": 7,
+  "settings": {
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "text": "title. description",
+    "max_tokens": 256,
+    "centered": true,
+    "list_length": 200,
+    "resamples": 1000
+  },
+  "windows": [
+    {
+      "window": "validation",
+      "slices": [
+        {
+          "slice": "all",
+          "readers": 207020,
+          "metrics": {
+            "recall_at_10": {
+              "value": 0.004391,
+              "low": 0.004183,
+              "high": 0.004623
+            },
+            "recall_at_50": {
+              "value": 0.012498,
+              "low": 0.01216,
+              "high": 0.012868
+            },
+            "recall_at_100": {
+              "value": 0.019735,
+              "low": 0.019327,
+              "high": 0.02015
+            },
+            "recall_at_200": {
+              "value": 0.031751,
+              "low": 0.031191,
+              "high": 0.032249
+            },
+            "ndcg_at_10": {
+              "value": 0.003206,
+              "low": 0.00305,
+              "high": 0.003364
+            },
+            "mrr": {
+              "value": 0.008106,
+              "low": 0.007833,
+              "high": 0.008376
+            }
+          },
+          "coverage_at_10": 0.482772,
+          "coverage_at_200": 0.957141
+        },
+        {
+          "slice": "short_history",
+          "readers": 4163,
+          "metrics": {
+            "recall_at_10": {
+              "value": 0.018506,
+              "low": 0.015068,
+              "high": 0.022096
+            },
+            "recall_at_50": {
+              "value": 0.034588,
+              "low": 0.029986,
+              "high": 0.03922
+            },
+            "recall_at_100": {
+              "value": 0.046007,
+              "low": 0.040755,
+              "high": 0.051564
+            },
+            "recall_at_200": {
+              "value": 0.060656,
+              "low": 0.054654,
+              "high": 0.066698
+            },
+            "ndcg_at_10": {
+              "value": 0.014562,
+              "low": 0.011862,
+              "high": 0.01735
+            },
+            "mrr": {
+              "value": 0.026871,
+              "low": 0.02263,
+              "high": 0.031121
+            }
+          },
+          "coverage_at_10": 0.160818,
+          "coverage_at_200": 0.814615
+        },
+        {
+          "slice": "demo",
+          "readers": 201557,
+          "metrics": {
+            "recall_at_10": {
+              "value": 0.004083,
+              "low": 0.003896,
+              "high": 0.004292
+            },
+            "recall_at_50": {
+              "value": 0.01062,
+              "low": 0.0103,
+              "high": 0.010961
+            },
+            "recall_at_100": {
+              "value": 0.015796,
+              "low": 0.015403,
+              "high": 0.016193
+            },
+            "recall_at_200": {
+              "value": 0.023677,
+              "low": 0.023214,
+              "high": 0.024159
+            },
+            "ndcg_at_10": {
+              "value": 0.003082,
+              "low": 0.002946,
+              "high": 0.003231
+            },
+            "mrr": {
+              "value": 0.007399,
+              "low": 0.007149,
+              "high": 0.007686
+            }
+          },
+          "coverage_at_10": 0.867796,
+          "coverage_at_200": 0.999379
+        }
+      ],
+      "popularity_groups": [
+        {
+          "group": "50–199",
+          "readers": 92148,
+          "recall_at_200": {
+            "value": 0.035772,
+            "low": 0.034682,
+            "high": 0.03677
+          }
+        },
+        {
+          "group": "200–999",
+          "readers": 122419,
+          "recall_at_200": {
+            "value": 0.035764,
+            "low": 0.034904,
+            "high": 0.03667
+          }
+        },
+        {
+          "group": "1,000–9,999",
+          "readers": 142150,
+          "recall_at_200": {
+            "value": 0.025973,
+            "low": 0.025331,
+            "high": 0.026669
+          }
+        },
+        {
+          "group": "10,000 or more",
+          "readers": 103366,
+          "recall_at_200": {
+            "value": 0.016329,
+            "low": 0.015712,
+            "high": 0.016958
+          }
+        }
+      ]
+    },
+    {
+      "window": "B",
+      "slices": [
+        {
+          "slice": "all",
+          "readers": 343194,
+          "metrics": {
+            "recall_at_10": {
+              "value": 0.003676,
+              "low": 0.003559,
+              "high": 0.003796
+            },
+            "recall_at_50": {
+              "value": 0.010915,
+              "low": 0.010723,
+              "high": 0.011112
+            },
+            "recall_at_100": {
+              "value": 0.017619,
+              "low": 0.017369,
+              "high": 0.017854
+            },
+            "recall_at_200": {
+              "value": 0.028427,
+              "low": 0.028116,
+              "high": 0.028743
+            },
+            "ndcg_at_10": {
+              "value": 0.004087,
+              "low": 0.003978,
+              "high": 0.004192
+            },
+            "mrr": {
+              "value": 0.017683,
+              "low": 0.017394,
+              "high": 0.017972
+            }
+          },
+          "coverage_at_10": 0.59483,
+          "coverage_at_200": 0.985292
+        },
+        {
+          "slice": "short_history",
+          "readers": 12372,
+          "metrics": {
+            "recall_at_10": {
+              "value": 0.010973,
+              "low": 0.009732,
+              "high": 0.012203
+            },
+            "recall_at_50": {
+              "value": 0.023658,
+              "low": 0.021801,
+              "high": 0.025742
+            },
+            "recall_at_100": {
+              "value": 0.03266,
+              "low": 0.030454,
+              "high": 0.035052
+            },
+            "recall_at_200": {
+              "value": 0.044181,
+              "low": 0.041662,
+              "high": 0.04685
+            },
+            "ndcg_at_10": {
+              "value": 0.011069,
+              "low": 0.010012,
+              "high": 0.012244
+            },
+            "mrr": {
+              "value": 0.031593,
+              "low": 0.029173,
+              "high": 0.034019
+            }
+          },
+          "coverage_at_10": 0.29972,
+          "coverage_at_200": 0.939118
+        },
+        {
+          "slice": "demo",
+          "readers": 328457,
+          "metrics": {
+            "recall_at_10": {
+              "value": 0.003289,
+              "low": 0.003175,
+              "high": 0.003404
+            },
+            "recall_at_50": {
+              "value": 0.00894,
+              "low": 0.008763,
+              "high": 0.009112
+            },
+            "recall_at_100": {
+              "value": 0.013603,
+              "low": 0.013372,
+              "high": 0.013838
+            },
+            "recall_at_200": {
+              "value": 0.02098,
+              "low": 0.020697,
+              "high": 0.021257
+            },
+            "ndcg_at_10": {
+              "value": 0.003939,
+              "low": 0.003844,
+              "high": 0.004043
+            },
+            "mrr": {
+              "value": 0.015957,
+              "low": 0.015668,
+              "high": 0.016267
+            }
+          },
+          "coverage_at_10": 0.907804,
+          "coverage_at_200": 0.999634
+        }
+      ],
+      "popularity_groups": [
+        {
+          "group": "50–199",
+          "readers": 220252,
+          "recall_at_200": {
+            "value": 0.033606,
+            "low": 0.03306,
+            "high": 0.034141
+          }
+        },
+        {
+          "group": "200–999",
+          "readers": 258143,
+          "recall_at_200": {
+            "value": 0.031165,
+            "low": 0.030654,
+            "high": 0.031614
+          }
+        },
+        {
+          "group": "1,000–9,999",
+          "readers": 286178,
+          "recall_at_200": {
+            "value": 0.025567,
+            "low": 0.025182,
+            "high": 0.02593
+          }
+        },
+        {
+          "group": "10,000 or more",
+          "readers": 248836,
+          "recall_at_200": {
+            "value": 0.014078,
+            "low": 0.013753,
+            "high": 0.014382
+          }
+        }
+      ]
+    }
+  ],
+  "compared_with": {
+    "model": "popularity",
+    "windows": [
+      {
+        "window": "validation",
+        "slices": [
+          {
+            "slice": "all",
+            "recall_at_10": {
+              "value": -0.026585,
+              "low": -0.027222,
+              "high": -0.026007
+            },
+            "recall_at_200": {
+              "value": -0.149897,
+              "low": -0.151221,
+              "high": -0.148575
+            },
+            "ndcg_at_10": {
+              "value": -0.02262,
+              "low": -0.023111,
+              "high": -0.022147
+            },
+            "mrr": {
+              "value": -0.049907,
+              "low": -0.050729,
+              "high": -0.049143
+            }
+          },
+          {
+            "slice": "short_history",
+            "recall_at_10": {
+              "value": -0.025478,
+              "low": -0.031538,
+              "high": -0.019703
+            },
+            "recall_at_200": {
+              "value": -0.188078,
+              "low": -0.200461,
+              "high": -0.175448
+            },
+            "ndcg_at_10": {
+              "value": -0.018956,
+              "low": -0.02356,
+              "high": -0.01468
+            },
+            "mrr": {
+              "value": -0.031296,
+              "low": -0.037257,
+              "high": -0.025085
+            }
+          },
+          {
+            "slice": "demo",
+            "recall_at_10": {
+              "value": -0.020549,
+              "low": -0.021037,
+              "high": -0.020015
+            },
+            "recall_at_200": {
+              "value": -0.143821,
+              "low": -0.145171,
+              "high": -0.14254
+            },
+            "ndcg_at_10": {
+              "value": -0.017973,
+              "low": -0.018403,
+              "high": -0.017524
+            },
+            "mrr": {
+              "value": -0.041995,
+              "low": -0.042771,
+              "high": -0.041168
+            }
+          }
+        ],
+        "popularity_groups": [
+          {
+            "group": "50–199",
+            "recall_at_200": {
+              "value": 0.035772,
+              "low": 0.034682,
+              "high": 0.03677
+            }
+          },
+          {
+            "group": "200–999",
+            "recall_at_200": {
+              "value": 0.030157,
+              "low": 0.029277,
+              "high": 0.031075
+            }
+          },
+          {
+            "group": "1,000–9,999",
+            "recall_at_200": {
+              "value": -0.10882,
+              "low": -0.110352,
+              "high": -0.107123
+            }
+          },
+          {
+            "group": "10,000 or more",
+            "recall_at_200": {
+              "value": -0.552459,
+              "low": -0.555185,
+              "high": -0.549697
+            }
+          }
+        ]
+      },
+      {
+        "window": "B",
+        "slices": [
+          {
+            "slice": "all",
+            "recall_at_10": {
+              "value": -0.02405,
+              "low": -0.024368,
+              "high": -0.023746
+            },
+            "recall_at_200": {
+              "value": -0.152323,
+              "low": -0.153145,
+              "high": -0.151539
+            },
+            "ndcg_at_10": {
+              "value": -0.033058,
+              "low": -0.033374,
+              "high": -0.032747
+            },
+            "mrr": {
+              "value": -0.101216,
+              "low": -0.102077,
+              "high": -0.100415
+            }
+          },
+          {
+            "slice": "short_history",
+            "recall_at_10": {
+              "value": -0.027239,
+              "low": -0.029872,
+              "high": -0.024813
+            },
+            "recall_at_200": {
+              "value": -0.190704,
+              "low": -0.197123,
+              "high": -0.184511
+            },
+            "ndcg_at_10": {
+              "value": -0.027229,
+              "low": -0.029306,
+              "high": -0.025159
+            },
+            "mrr": {
+              "value": -0.059082,
+              "low": -0.062894,
+              "high": -0.055144
+            }
+          },
+          {
+            "slice": "demo",
+            "recall_at_10": {
+              "value": -0.019286,
+              "low": -0.019605,
+              "high": -0.018991
+            },
+            "recall_at_200": {
+              "value": -0.148942,
+              "low": -0.149808,
+              "high": -0.148139
+            },
+            "ndcg_at_10": {
+              "value": -0.024887,
+              "low": -0.025171,
+              "high": -0.024594
+            },
+            "mrr": {
+              "value": -0.080574,
+              "low": -0.081312,
+              "high": -0.079831
+            }
+          }
+        ],
+        "popularity_groups": [
+          {
+            "group": "50–199",
+            "recall_at_200": {
+              "value": 0.033606,
+              "low": 0.03306,
+              "high": 0.034141
+            }
+          },
+          {
+            "group": "200–999",
+            "recall_at_200": {
+              "value": 0.030602,
+              "low": 0.030116,
+              "high": 0.031061
+            }
+          },
+          {
+            "group": "1,000–9,999",
+            "recall_at_200": {
+              "value": -0.096948,
+              "low": -0.097848,
+              "high": -0.096069
+            }
+          },
+          {
+            "group": "10,000 or more",
+            "recall_at_200": {
+              "value": -0.513587,
+              "low": -0.515009,
+              "high": -0.512081
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

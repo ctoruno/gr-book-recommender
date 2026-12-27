@@ -9,8 +9,10 @@ sidebar:
 
 import DataTable from "../../../components/DataTable.astro";
 import ResultsTable from "../../../components/ResultsTable.astro";
+import embeddings from "../../../data/embeddings.json";
 import evaluation from "../../../data/evaluation.json";
 import als from "../../../data/results/als.json";
+import content from "../../../data/results/content.json";
 import popularity from "../../../data/results/popularity.json";
 
 export const percent = (value) => `${(value * 100).toFixed(0)}%`;
@@ -19,13 +21,20 @@ export const scored = Object.fromEntries(evaluation.windows.map((row) => [row.wi
 export const rare = scored.B.popularity_groups[0];
 export const famous = scored.B.popularity_groups.at(-1);
 export const works = scored.B.popularity_groups.reduce((sum, row) => sum + row.works, 0);
-export const results = [popularity, als];
+export const results = [popularity, als, content];
 export const year = popularity.windows.find((row) => row.window === "B");
 export const everyone = year.slices.find((row) => row.slice === "all");
 export const alsYear = als.windows.find((row) => row.window === "B");
 export const alsEveryone = alsYear.slices.find((row) => row.slice === "all");
 export const alsRare = alsYear.popularity_groups[0];
 export const differences = [{ model: "ALS − popularity", windows: als.compared_with.windows }];
+export const texts = embeddings.texts;
+export const contentYear = content.windows.find((row) => row.window === "B");
+export const contentEveryone = contentYear.slices.find((row) => row.slice === "all");
+export const contentRare = contentYear.popularity_groups[0];
+export const contentDifferences = [
+  { model: "Content − popularity", windows: content.compared_with.windows },
+];
 export const recallColumns = {
   recall_at_10: "Recall@10",
   recall_at_50: "Recall@50",
@@ -92,7 +101,7 @@ The second is a small experiment. We take each reader with at least five books t
 
 Popularity needs almost no code: count what everyone read in the last three months, and suggest the top of the list. Why three? We tried three, six and twelve months and all of history on the last two months of 2015, and the shortest did best. Books have seasons. A baseline deserves that care, since beating a weak one proves nothing.
 
-The tables also hold the scores of ALS, the model we meet [further down](#the-second-score-readers-with-habits-like-yours). Look only at popularity for now.
+The tables also hold the scores of the two models we meet further down, [ALS](#the-second-score-readers-with-habits-like-yours) and [content](#the-third-score-books-that-sound-alike). Look only at popularity for now.
 
 <ResultsTable
   caption="Recall in 2016, with 95% intervals. Simulated visitors are the readers of whom we show the model only five to seven favorites."
@@ -212,6 +221,86 @@ By popularity of the book, the picture is the one we hoped for. ALS gives up a l
 
 It is, however, on the back cover. That is where we go next.
 
+## The third score: books that sound alike
+
+Forget the readers for a moment, and pick up the book. A stranger who has never met another reader can still turn it over, read the back, and say "this sounds like the one you just finished". Can a computer do that?
+
+### Turning a description into numbers
+
+Counting shared words would be a start, but then "gripping" and "page-turner" would have nothing in common. We need something that has read enough English to know they are neighbors. A [sentence model](/docs/glossary/#sentence-transformers) is exactly that: a small neural network, trained by others on a great many pairs of sentences, that turns a text into a list of numbers so that texts with similar meanings get similar lists ([Reimers & Gurevych 2019](/docs/references/)). Such a list is called an *embedding*. Ours has 384 numbers, and comes from a model called MiniLM ([Wang et al. 2020](/docs/references/)).
+
+We give it the title and the description, and keep what comes out. We don't train it further. That means it knows nothing about the taste of readers, but it also means that each book has to be read only once, which an ordinary laptop can do.
+
+Some books have no description. We could leave them out, but then nobody would ever be shown one. So they get by on their title alone. That is little to go on, and still better than nothing.
+
+### Why this model, and not another?
+
+There are thousands of models that do this, so the choice deserves an explanation. We asked for three things.
+
+**The texts must stay at home.** Several companies will embed a text for you if you send it to them, and their models are excellent. But the descriptions belong to a dataset we may not pass on, every call costs money, and the day the company retires its model, our vectors can't be made again. So we wanted a model we could download and keep. MiniLM is a file of about 90 MB, free to use, and it runs on our own computer. No description ever leaves it.
+
+**It must be small enough for a laptop.** We have {count(texts.works)} books to read. MiniLM is a *distilled* model: a small network that was taught to imitate a larger one, and keeps much of its ability at a fraction of the cost. It reads our whole catalog in about an hour.
+
+**A bigger one must earn its price.** This is where it is easy to fool yourself, because bigger sounds better. So we tried one. On a sample of books, with readers from the end of 2015, we compared MiniLM with [bge-small](https://huggingface.co/BAAI/bge-small-en-v1.5), which has twice as many layers, can read twice as much of each text, and also gives 384 numbers. It took more than twice as long, and its recommendations were no better overall. When two models do the same job, we take the simpler one.
+
+Be clear about what that does and doesn't show. We compared two small models on a small sample, not every model there is. A much larger one might understand the descriptions better. But as you will see, what holds this method back is mostly not how well it reads. It is what a description leaves out.
+
+### From books to a reader
+
+A reader is simply the average of the books they have read, and we suggest the books closest to that average.
+
+There is one catch. All these texts are blurbs. They all praise, they all promise, and so all their embeddings lean the same way. That shared direction tells us "this is a book description", which we knew already. We subtract the average of all the books first, and what remains is what makes each one different.
+
+We chose this recipe in the same small trial. Subtracting the average helped. Giving more weight to books with high ratings didn't, and neither did looking for the nearest neighbor of each book instead of the average.
+
+### What it achieved
+
+Among everyone, content finds {(contentEveryone.metrics.recall_at_200.value * 100).toFixed(1)}% of what our readers went on to read in 2016. A list of 200 books drawn at random would find about {((content.settings.list_length / works) * 100).toFixed(1)}%, so it has clearly learned something. But popularity, which knows nothing about you at all, finds {percent(everyone.metrics.recall_at_200.value)}.
+
+<ResultsTable
+  caption="Content minus popularity in 2016, with 95% intervals. Below zero, popularity is better."
+  results={contentDifferences}
+  window="B"
+  columns={{
+    recall_at_10: "Recall@10",
+    recall_at_200: "Recall@200",
+    ndcg_at_10: "NDCG@10",
+    mrr: "MRR",
+  }}
+  difference
+/>
+
+It loses everywhere, and not by a little. Why? Think of what a description can't tell you. Suppose you loved a novel about a boarding school for wizards. There are many novels about schools for wizards, and their blurbs can be nearly interchangeable. One of them was read by millions, and the others by a few dozen people. Content sees no difference between them, so it spreads its 200 places over all of them. It suggests {percent(contentEveryone.coverage_at_200)} of the catalog to somebody, which sounds generous until you remember that most of those books were not what anyone was about to read.
+
+If we stopped here, we would throw this model away. But we promised to look below the average:
+
+<ResultsTable
+  caption="Content minus popularity in Recall@200 for 2016, by how many ratings a book had when the year began."
+  results={contentDifferences}
+  window="B"
+  by="popularity_groups"
+  columns={{ recall_at_200: "Recall@200" }}
+  difference
+/>
+
+In the first two rows, content wins. Among the rarest books it finds {(contentRare.recall_at_200.value * 100).toFixed(1)}% of the reading, where popularity finds nothing and ALS finds {(alsRare.recall_at_200.value * 100).toFixed(1)}%. In [the table further up](#where-popularity-fails) you can see all three side by side, and there is something curious about the content rows. The other two methods climb steeply from the rare books to the famous ones. Content goes the other way: it does best on the rare books and worst on the famous ones. It gives a bestseller no advantage over an unknown book, because nobody told it which is which.
+
+So each method is blind where another one sees. ALS knows what people enjoy, and is helpless without readers. Content works for a book nobody has opened, and has no idea whether it is any good. {(contentRare.recall_at_200.value * 100).toFixed(1)}% is still a low number, and we shouldn't oversell it. But it is a signal that behavior alone doesn't have, and that is the reason to build a model that uses both.
+
+### What to be careful about
+
+The descriptions were collected in late 2017, and we have no earlier version. Some of them may have been edited after the moment we pretend to stand at, perhaps to add a prize or a film. Very few mention the years 2016 or 2017, but many say "bestseller", and we can't tell when that word was added. So content may know a little more about the future than it should. Like [the shelf tags](/docs/data/), this is an exception to our rule, and you should keep it in mind when you read these scores.
+
+### What we leave unread
+
+MiniLM reads the first {embeddings.encoding.max_tokens} tokens of a text and ignores the rest. A token is a word or a piece of one, so that is a little under 200 words. Is it enough?
+
+For most books, yes. The typical text, title included, has {texts.median_words} words. But {count(texts.works_cut)} of our {count(texts.works)} books are longer than the limit. That is {percent(texts.share_of_works_cut)}, too many to pass over in silence. They usually lose only the end: half of them lose {percent(texts.median_share_lost)} of their text or less, and {(texts.share_of_works_losing_half * 100).toFixed(1)}% of all books lose half or more. Altogether, {percent(texts.share_of_all_tokens_lost)} of what we have goes unread.
+
+Does it matter? We checked, on the same sample as before. We let MiniLM read the long texts whole, in pieces, and averaged the pieces. We also gave bge-small its full length, which is twice as long. Both times the long books became easier to find, and the others a little harder. A list has only so many places, so when one book moves up, another moves out. Overall, nothing was gained.
+
+So we kept the simple version. The limit costs the long books a little, and you should know that it does. It isn't what separates this method from the other two.
+
 ## Turning books and readers into points on a map
 
 Picture an enormous map where every book is a point, and similar books sit near each other. If we could place a reader on the same map, recommending would be easy: look at what is nearby.
@@ -224,7 +313,7 @@ What makes this fast is that the towers never look at each other until the very 
 
 The book tower will combine a book's description, tags, author, genres and a few numbers such as its length.
 
-The description needs the most thought. We could count words, but then "gripping" and "page-turner" would have nothing in common. We could train a language model on our own data, which would fit best, but every training step would change the meaning of every description, and we would pay to recompute them all. We will take a [sentence model](/docs/glossary/#sentence-transformers) that already understands English, run it once and save the result. It isn't tuned to the taste of readers, and we accept that in exchange for a cost we can afford.
+The description needs the most thought. We could train a language model on our own data, which would fit best, but every training step would change the meaning of every description, and we would pay to recompute them all. So we will use the embeddings we [already have](#the-third-score-books-that-sound-alike). They aren't tuned to the taste of readers, and we accept that in exchange for a cost we can afford.
 
 The tower also gets the book's identity, so it can learn what no description says. That is dangerous: identity is such an easy answer that the model could memorize famous books and ignore everything else. So during training we will hide it at random, a trick called [ID dropout](/docs/glossary/#id-dropout-dropoutnet). The model then has to learn to manage without it, which is exactly the situation of a new book.
 

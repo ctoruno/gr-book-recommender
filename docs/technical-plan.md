@@ -19,7 +19,7 @@ It is a one-shot project. There is no retraining schedule, no user accounts and 
 | Stage | What happens | Where |
 |---|---|---|
 | Data | Download, convert, clean, split by time | Laptop |
-| Baselines | Popularity, ALS, content kNN | Laptop, except the embedding pass (Modal GPU) |
+| Baselines | Popularity, ALS, content kNN, and the description embeddings | Laptop |
 | Retrieval | Two-tower picks 200 candidates from the catalog | Samples on the laptop, full training on a Modal GPU |
 | Ranking | LightGBM re-orders the candidates | Laptop |
 | Re-ranking | Exclusions, diversity, caps, explanations | Shared code |
@@ -43,7 +43,7 @@ flowchart LR
         API[FastAPI + Pipeline]
     end
     WIN -- training inputs --> GPU
-    GPU -- embeddings, checkpoint --> RANK
+    GPU -- checkpoint --> RANK
     RANK --> BUNDLE --> VOL --> API
     BASE --> MET
     RANK --> MET
@@ -143,6 +143,7 @@ Each cutoff has its own catalog, k-core and book aggregates, all built only from
 - **End to end:** NDCG@10, Recall@10 and MRR, with paired bootstrap intervals over users.
 - **Slices:** short histories (3–7 books), simulated demo users (5–7 books rated 4 or higher, and only those are excluded from the list), rare books, popularity groups and catalog coverage.
 - **Tags:** every headline result appears with and without tags.
+- **Titles and descriptions** are a late-2017 snapshot, with no earlier version. This is disclosed wherever results that use them appear.
 
 ### Serving
 
@@ -192,6 +193,8 @@ Checked on 2026-12-23:
 - `pipelines/split.py` builds the 5-core, catalog and book aggregates for all three cutoffs on the laptop in under 2 minutes, with peak memory of 11.4 GB. The tables take 71 MB. The catalog has 125,851 works before window B and 147,422 before window C. About 30% of the books to predict in window B aren't in it (006).
 - `pipelines/evaluation.py` settles who is scored in `validation` and window B in about 3 minutes, with peak memory of 12.4 GB. The tables take 56 MB. `pipelines/popularity.py` then builds and scores lists of 200 for both profiles in under 2 minutes, with peak memory of 10.0 GB. It scores 343,194 readers in window B, and 68% of what they read was in the catalog (007).
 - ALS on all of window A, 72 million reads of 125,851 catalog books, fits easily. `pipelines/als.py` trains 256 factors in about 90 seconds per window on the laptop, and scores both windows and profiles in 14 minutes, with peak memory of 9.4 GB. The models take 244 MB. Reruns give identical vectors with 1, 4 or 8 threads (008).
+- The CPU-only PyTorch build is locked for Windows and Linux from PyTorch's own package index, and brings no CUDA packages (009).
+- `pipelines/embed.py` encodes the titles and descriptions of the 147,422 books in any window's catalog with `all-MiniLM-L6-v2` on the laptop in 55 minutes, with peak memory of 1.2 GB. The files take 260 MB. No GPU was needed. `pipelines/content.py` scores both windows and profiles in 11 minutes, with peak memory of 9.4 GB (009).
 - The series file has no position for each book. It can only be read from titles, for 56% of the books in a series (003).
 
 Still to verify:
@@ -200,7 +203,7 @@ Still to verify:
 |---|---|
 | **Verify:** the hook setting `onFailure` blocks a call when the guard itself fails. The guard and gitleaks run on Windows, and the installed Claude Code (2.1.357) is newer than the 2.1.295 it needs. | 001 |
 | **Verify:** Netlify's built-in skip rule builds the first deploy of a new branch. If it doesn't, always build when `CACHED_COMMIT_REF` equals `COMMIT_REF`. | 024 |
-| **Verify:** a CPU-only PyTorch build can be locked for CI and the API, and a CUDA build for GPU runs | 009 |
+| **Verify:** a CUDA build of PyTorch can be used for GPU runs, next to the CPU-only build that is locked for the laptop, CI and the API (009) | 011 |
 | **Verify:** batch size 4,096 fits on the chosen GPU | 011 |
 | **Verify:** 20M ranker rows as `float32` fit in memory for LightGBM and XGBoost | 015 |
 | **Verify:** the Open Library editions dump (12.7 GB) contains cover IDs for most of the catalog | 020 |

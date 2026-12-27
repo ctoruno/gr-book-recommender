@@ -103,11 +103,27 @@ Each step is a script in `pipelines/`. Run them from the root of the repository,
 | `uv run python pipelines/evaluation.py` | Settles which readers and books every model is scored on, and draws the favorites of the simulated visitors. Writes 56 MB of tables to `data/interim/evaluation/`, replaced in the same way. |
 | `uv run python pipelines/popularity.py` | Scores the simplest baseline, which suggests what everyone has been reading lately. Writes its results to the site, and the score of each reader to `data/interim/results/`. |
 | `uv run python pipelines/als.py` | Trains and scores the second baseline, which suggests what readers with similar habits have read. Compares it with popularity. Takes about 15 minutes and writes 244 MB of models to `data/interim/als/`. With `--tune`, it tries the settings listed in `configs/als.toml` instead, in about 5 minutes. |
+| `uv run python pipelines/embed.py` | Turns the title and description of each catalog book into a vector, with a small language model that runs on your computer. Takes about an hour and writes 260 MB to `data/interim/embeddings/`. Running it again encodes only what changed, and a run that was stopped continues where it was. With `--measure`, it reports how much of the texts the model leaves unread instead, in under a minute. |
+| `uv run python pipelines/content.py` | Scores the third baseline, which suggests books that sound like the ones a reader has read. Compares it with popularity. Takes about 11 minutes. |
 
 - `doctor` needs a Modal token. Run `uv run modal setup` once to store one on your computer. The other steps don't use Modal.
 - The raw files take 88 GB in `data/raw/`, and the tables about 5 GB more.
 - Every training run is recorded with MLflow. See [Experiment tracking](#experiment-tracking).
+- `embed` downloads a language model the first time. See [The embedding model](#the-embedding-model).
 - `ingest` doesn't need the results of `probe`, so you can skip `probe` if you only want the tables.
+
+### The embedding model
+
+`embed` reads the books with [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), a small, openly licensed (Apache 2.0) language model published on [Hugging Face](https://huggingface.co/), a site for sharing models.
+
+**You don't have to download it yourself.** The first run of `embed` does it, and later runs use the copy on your computer. It takes about 90 MB, and needs no account and no key.
+
+- **Where it goes:** `.cache/huggingface/hub/` in your home folder, not in this repository. To keep it somewhere else, set the environment variable `HF_HOME` to another folder before you run `embed`. To free the space, delete the folder `models--sentence-transformers--all-MiniLM-L6-v2` there. The next run downloads it again.
+- **Which version:** always the same one. `pipelines/embed.py` names the exact revision, so a later change to the model on Hugging Face doesn't change our results.
+- **Without a connection:** once the model is on your computer, set the environment variable `HF_HUB_OFFLINE` to `1`, and nothing contacts Hugging Face.
+- **What is sent:** only the request for the model's files. The model runs on your own processor, so the titles and descriptions never leave your computer. Hugging Face's usage reports are switched off.
+
+Two warnings are harmless. One says that the requests are "unauthenticated", which only means you have no account. On Windows, another says that symlinks aren't supported, which means the files may take a little more space.
 
 ## Experiment tracking
 
