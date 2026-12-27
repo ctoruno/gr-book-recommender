@@ -67,7 +67,7 @@ gr-book-recommender/
 ├── AGENTS.md, CLAUDE.md
 ├── .claude/                 # subagents, permission rules, guard hook
 ├── .github/                 # rulesets, CI workflow (001)
-├── configs/                 # experiment settings (open question Q6)
+├── configs/                 # experiment settings, in TOML
 ├── docs/                    # plan, roadmap, decisions, specs, reference
 ├── src/grbookrec/
 │   ├── config.py            # pydantic-settings
@@ -94,7 +94,8 @@ GPU steps are thin Modal wrappers around functions in `src/grbookrec/`. The same
 
 - **Settings** live in `src/grbookrec/config.py`. Names are in `.env.example`. Blank values count as unset (`env_ignore_empty=True`), because a copied `.env.example` is all blanks.
 - **Modal:** run `uv run modal setup` once on the laptop. CI uses `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET` as GitHub secrets. The Modal library reads environment variables, not `.env`.
-- **MLflow:** no account or key. All model training is tracked in `mlflow.db`, a local SQLite database on the laptop. GPU runs on Modal don't contact MLflow: they print metrics as they train and write them to a log file, and a script imports that file on the laptop afterwards. The committed metrics JSON stays the official record.
+- **Experiment settings** live in `configs/`, one TOML file per model, checked by Pydantic (008).
+- **MLflow:** no account or key. Its usage telemetry is switched off in `grbookrec.tracking`. All model training is tracked in `mlflow.db`, a local SQLite database on the laptop. GPU runs on Modal don't contact MLflow: they print metrics as they train and write them to a log file, and a script imports that file on the laptop afterwards. The committed metrics JSON stays the official record.
 - **Netlify:** connected to GitHub in its dashboard, in feature 024. Until then the site is local. `PUBLIC_API_URL` is set there. It is public by design and never holds a secret.
 - **Dataset and Open Library:** no authentication.
 
@@ -190,6 +191,7 @@ Checked on 2026-12-23:
 - `pipelines/clean.py` turns those tables into works, editions and reads on the laptop in about 3 minutes, with peak memory of 12.4 GB. They take 1.6 GB: 1,285,209 works and 106,932,913 reads. 84% of works have a tag, and only 8 of the 208,881 without one have 50 or more reads (005).
 - `pipelines/split.py` builds the 5-core, catalog and book aggregates for all three cutoffs on the laptop in under 2 minutes, with peak memory of 11.4 GB. The tables take 71 MB. The catalog has 125,851 works before window B and 147,422 before window C. About 30% of the books to predict in window B aren't in it (006).
 - `pipelines/evaluation.py` settles who is scored in `validation` and window B in about 3 minutes, with peak memory of 12.4 GB. The tables take 56 MB. `pipelines/popularity.py` then builds and scores lists of 200 for both profiles in under 2 minutes, with peak memory of 10.0 GB. It scores 343,194 readers in window B, and 68% of what they read was in the catalog (007).
+- ALS on all of window A, 72 million reads of 125,851 catalog books, fits easily. `pipelines/als.py` trains 256 factors in about 90 seconds per window on the laptop, and scores both windows and profiles in 14 minutes, with peak memory of 9.4 GB. The models take 244 MB. Reruns give identical vectors with 1, 4 or 8 threads (008).
 - The series file has no position for each book. It can only be read from titles, for 56% of the books in a series (003).
 
 Still to verify:
@@ -198,7 +200,6 @@ Still to verify:
 |---|---|
 | **Verify:** the hook setting `onFailure` blocks a call when the guard itself fails. The guard and gitleaks run on Windows, and the installed Claude Code (2.1.357) is newer than the 2.1.295 it needs. | 001 |
 | **Verify:** Netlify's built-in skip rule builds the first deploy of a new branch. If it doesn't, always build when `CACHED_COMMIT_REF` equals `COMMIT_REF`. | 024 |
-| **Verify:** ALS on the full window A matrix fits in 32 GB | 008 |
 | **Verify:** a CPU-only PyTorch build can be locked for CI and the API, and a CUDA build for GPU runs | 009 |
 | **Verify:** batch size 4,096 fits on the chosen GPU | 011 |
 | **Verify:** 20M ranker rows as `float32` fit in memory for LightGBM and XGBoost | 015 |

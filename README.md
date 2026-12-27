@@ -2,6 +2,16 @@
 
 A two-stage book recommender built on the UCSD Goodreads Book Graph: a two-tower network retrieves candidates, and a learning-to-rank model re-orders them. It is a personal, non-commercial academic project, and it is still being built. The site in this repository explains how it works and why, and the [roadmap](docs/roadmap.md) shows what comes next.
 
+## Contents
+
+- [Setup](#setup)
+- [Project structure](#project-structure)
+- [Checks](#checks)
+- [Site](#site)
+- [Pipelines](#pipelines)
+- [Experiment tracking](#experiment-tracking)
+- [License](#license)
+
 ## Setup
 
 Install [Git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/), then:
@@ -24,7 +34,9 @@ If you plan to commit changes, also run `uvx pre-commit install` once. Before ea
 gr-book-recommender/
 ├── src/grbookrec/        Shared Python package, for training and for the app
 │   ├── data/             What the raw files are, and how to check them
-│   └── eval/             Metrics, intervals and the format of the results
+│   ├── eval/             Metrics, intervals and the format of the results
+│   └── models/           The models that make recommendations
+├── configs/              Settings of the trained models
 ├── pipelines/            One script per step, listed under Pipelines
 ├── tests/                Shared test setup, and a generator of made-up book data
 │   └── acceptance/       Tests for each feature, one folder per feature
@@ -90,10 +102,43 @@ Each step is a script in `pipelines/`. Run them from the root of the repository,
 | `uv run python pipelines/split.py` | Counts what was known before each time window: reads and ratings of every work, which users and works pass the 5-core filter, and which works are in the catalog. Writes 71 MB of tables to `data/interim/split/`, replaced in the same way. |
 | `uv run python pipelines/evaluation.py` | Settles which readers and books every model is scored on, and draws the favorites of the simulated visitors. Writes 56 MB of tables to `data/interim/evaluation/`, replaced in the same way. |
 | `uv run python pipelines/popularity.py` | Scores the simplest baseline, which suggests what everyone has been reading lately. Writes its results to the site, and the score of each reader to `data/interim/results/`. |
+| `uv run python pipelines/als.py` | Trains and scores the second baseline, which suggests what readers with similar habits have read. Compares it with popularity. Takes about 15 minutes and writes 244 MB of models to `data/interim/als/`. With `--tune`, it tries the settings listed in `configs/als.toml` instead, in about 5 minutes. |
 
 - `doctor` needs a Modal token. Run `uv run modal setup` once to store one on your computer. The other steps don't use Modal.
 - The raw files take 88 GB in `data/raw/`, and the tables about 5 GB more.
+- Every training run is recorded with MLflow. See [Experiment tracking](#experiment-tracking).
 - `ingest` doesn't need the results of `probe`, so you can skip `probe` if you only want the tables.
+
+## Experiment tracking
+
+Training a model means trying several settings and keeping one. [MLflow](https://mlflow.org/) is our notebook for that: each time a model is trained, it records which settings were used and how well they did. Without it, the choice would rest on numbers that scrolled past in a terminal.
+
+We run it on our own computer, so it needs no account. The records go to one file, `mlflow.db`, which Git ignores, and MLflow's own usage reports are switched off.
+
+To look at the runs, start the viewer from the root of the repository and open <http://127.0.0.1:5000>:
+
+```text
+uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
+The runs are grouped into experiments:
+
+| Experiment | Filled by | What it is for |
+|---|---|---|
+| `als-tune` | `pipelines/als.py --tune` | Choosing settings, with one run for each combination in `configs/als.toml`. Sort by `all.recall_at_200`: the best one goes into `[chosen]` in that file, by hand. |
+| `als` | `pipelines/als.py` | The model with the chosen settings, with one run for each time window. |
+
+Don't compare scores between the two: `als-tune` uses only a sample of the readers, to be quick.
+
+Each run holds:
+
+- **Settings:** those of the model, and the random seed.
+- **Scores:** recall, NDCG, MRR and coverage, for each group of readers, and the training time.
+- **Origin:** the time window, the code version, whether there were uncommitted changes, and a checksum that identifies the data.
+
+It never holds readers, books or the models themselves.
+
+MLflow is for our own use while we work. The official results are the files in `site/src/data/results/`, which are committed and feed the site. If you delete `mlflow.db`, you lose the history of what was tried, but no published result.
 
 ## License
 

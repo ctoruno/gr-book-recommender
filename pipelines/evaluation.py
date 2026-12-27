@@ -6,14 +6,15 @@ Never looks at window C. Run with `uv run python pipelines/evaluation.py`.
 import json
 import shutil
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from pathlib import Path
 from typing import Any
 
 import duckdb
 import numpy as np
 from clean import write_table
-from ingest import git, replace, write_json
+from ingest import git, rename, replace, write_json
 from probe import MEMORY_LIMIT, query
 
 from grbookrec.config import Settings
@@ -35,6 +36,8 @@ REPORT = ROOT / "site" / "src" / "data" / "evaluation.json"
 
 WINDOWS = ("validation", "B")
 PROFILES = ("full", "demo")
+# The metrics to show when one model is compared with another.
+COMPARED = ("recall_at_10", "recall_at_200", "ndcg_at_10", "mrr")
 MIN_READS = 3
 SHORT_HISTORY = 7
 DEMO_BOOKS = (5, 7)
@@ -227,6 +230,88 @@ def open_window(db: duckdb.DuckDBPyConnection, window: str, interim: Path) -> No
     """)
 
 
+def reader_scores(
+    db: duckdb.DuckDBPyConnection, path: Path, profile: str
+) -> dict[tuple[str, str], np.ndarray]:
+    """The score of every reader, for each slice or popularity group, and metric.
+
+    It is empty (NaN) for the readers who aren't in the slice.
+    """
+    table = db.sql(f"""
+        select scores.* exclude (reader), reads <= {SHORT_HISTORY} as short
+        from '{path.as_posix()}' as scores join readers using (reader)
+        order by reader
+    """).fetchnumpy()
+    short = np.asarray(table.pop("short"), dtype=bool)
+    columns = {
+        name: np.ma.filled(np.ma.asarray(values, dtype=float), np.nan)
+        for name, values in table.items()
+    }
+    metrics = {k: v for k, v in columns.items() if not k.startswith("group_")}
+    wanted = {
+        ("all" if profile == "full" else profile, k): v for k, v in metrics.items()
+    }
+    if profile == "full":
+        wanted |= {
+            ("short_history", name): np.where(short, values, np.nan)
+            for name, values in metrics.items()
+        }
+        wanted |= {
+            (label, "recall_at_200"): columns[f"group_{least}"]
+            for least, label in GROUPS.items()
+            if not np.isnan(columns[f"group_{least}"]).all()
+        }
+    return wanted
+
+
+def averages(
+    wanted: dict[tuple[str, str], np.ndarray],
+) -> dict[str, dict[str, dict[str, float]]]:
+    """The mean of each metric in each slice or popularity group, with its interval."""
+    ends = bootstrap.intervals(np.column_stack(list(wanted.values())))
+    found: dict[str, dict[str, dict[str, float]]] = {}
+    for (name, metric), value, low, high in zip(wanted, *ends, strict=True):
+        interval = {"value": value, "low": low, "high": high}
+        found.setdefault(name, {})[metric] = {
+            end: round(float(number), 6) for end, number in interval.items()
+        }
+    return found
+
+
+def compare_window(
+    db: duckdb.DuckDBPyConnection, window: str, folder: Path, other: Path
+) -> dict[str, Any]:
+    """The scores in `folder` minus the ones in `other`, reader by reader."""
+    slices, groups = [], []
+    for profile in PROFILES:
+        name = f"{window}-{profile}.parquet"
+        if not (other / name).exists():
+            raise ValueError(f"There are no scores to compare with in {other}")
+        [(unmatched,)] = db.sql(f"""
+            select count(*) from '{(folder / name).as_posix()}' as ours
+            full join '{(other / name).as_posix()}' as theirs using (reader)
+            where ours.reader is null or theirs.reader is null
+        """).fetchall()
+        if unmatched:
+            raise ValueError(f"{other.name} was not scored on the same readers")
+        ours = reader_scores(db, folder / name, profile)
+        theirs = reader_scores(db, other / name, profile)
+        # The same seed and readers give the resamples of `paired_difference`.
+        found = averages(
+            {
+                key: values - theirs[key]
+                for key, values in ours.items()
+                if key[1] in COMPARED
+            }
+        )
+        for label, values in found.items():
+            if label in GROUPS.values():
+                groups.append({"group": label, **values})
+            else:
+                slices.append({"slice": label, **values})
+    return {"window": window, "slices": slices, "popularity_groups": groups}
+
+
 def score_window(
     db: duckdb.DuckDBPyConnection,
     window: str,
@@ -249,38 +334,8 @@ def score_window(
         scores = score_readers(db, lists="lists", readers=readers, targets="targets")
         path = folder / f"{window}-{profile}.parquet"
         scores.write_parquet(path.as_posix(), compression="zstd")
-        table = db.sql(f"""
-            select scores.* exclude (reader), reads <= {SHORT_HISTORY} as short
-            from '{path.as_posix()}' as scores join readers using (reader)
-            order by reader
-        """).fetchnumpy()
-        short = np.asarray(table.pop("short"), dtype=bool)
-        columns = {
-            name: np.ma.filled(np.ma.asarray(values, dtype=float), np.nan)
-            for name, values in table.items()
-        }
-        metrics = {k: v for k, v in columns.items() if not k.startswith("group_")}
-        wanted = {
-            ("all" if profile == "full" else profile, k): v for k, v in metrics.items()
-        }
-        if profile == "full":
-            wanted |= {
-                ("short_history", name): np.where(short, values, np.nan)
-                for name, values in metrics.items()
-            }
-            wanted |= {
-                (label, "recall_at_200"): columns[f"group_{least}"]
-                for least, label in GROUPS.items()
-                if not np.isnan(columns[f"group_{least}"]).all()
-            }
-        ends = bootstrap.intervals(np.column_stack(list(wanted.values())))
-        found: dict[str, dict[str, Any]] = {}
-        for (name, metric), value, low, high in zip(wanted, *ends, strict=True):
-            interval = {"value": value, "low": low, "high": high}
-            found.setdefault(name, {})[metric] = {
-                end: round(float(number), 6) for end, number in interval.items()
-            }
-        for name, values in found.items():
+        wanted = reader_scores(db, path, profile)
+        for name, values in averages(wanted).items():
             counted = int((~np.isnan(wanted[name, "recall_at_200"])).sum())
             if name in GROUPS.values():
                 groups.append({"group": name, "readers": counted, **values})
@@ -299,8 +354,29 @@ def score_window(
             slices.append(
                 {"slice": name, "readers": counted, "metrics": values, **covered}
             )
-        print(f"{window}, {profile}: {len(short):,} readers", flush=True)
+        scored = len(next(iter(wanted.values())))
+        print(f"{window}, {profile}: {scored:,} readers", flush=True)
     return {"window": window, "slices": slices, "popularity_groups": groups}
+
+
+@contextmanager
+def swapped(folder: Path, new: Path) -> Iterator[None]:
+    """Put `new` in the place of `folder`. If the block fails, put `folder` back."""
+    old = folder.with_name(f"{folder.name}.old")
+    if old.exists():
+        shutil.rmtree(old)
+    if folder.exists():
+        rename(folder, old)
+    try:
+        rename(new, folder)
+        yield
+    except BaseException:
+        if folder.exists():
+            rename(folder, new)
+        if old.exists():
+            rename(old, folder)
+        raise
+    shutil.rmtree(old, ignore_errors=True)
 
 
 def score_model(
@@ -310,19 +386,29 @@ def score_model(
     names: Sequence[str],
     interim: Path,
     report: Path,
+    compare_with: str | None = None,
+    around: Callable[[Results], AbstractContextManager[None]] | None = None,
 ) -> int:
-    """Score a model on every window, and write its results. Return the exit code."""
+    """Score a model on every window, and write its results. Return the exit code.
+
+    `compare_with` names a model that was scored before, to subtract from this one.
+    `around` runs around the moment when the results replace the earlier ones, so that
+    a model can change other files too. If any of it fails, the results don't change.
+    """
     folder = interim / "results" / model
     new = folder.with_name(f"{model}.new")
     shutil.rmtree(new, ignore_errors=True)
     try:
         refuse_window_c(names)
         new.mkdir(parents=True)
-        scored = []
+        scored, compared = [], []
         with connect(new) as db:
             for window in names:
                 open_window(db, window, interim)
                 scored.append(score_window(db, window, recommend, interim, new))
+                if compare_with:
+                    other = folder.with_name(compare_with)
+                    compared.append(compare_window(db, window, new, other))
         shutil.rmtree(new / "spill", ignore_errors=True)
         results = Results.model_validate(
             {
@@ -336,14 +422,17 @@ def score_model(
                     "resamples": bootstrap.RESAMPLES,
                 },
                 "windows": scored,
+                "compared_with": {"model": compare_with, "windows": compared}
+                if compare_with
+                else None,
             }
         )
-        replace(folder, new)
+        with around(results) if around else nullcontext(), swapped(folder, new):
+            results.save(report)
     except (ValueError, OSError, duckdb.Error) as error:
         shutil.rmtree(new, ignore_errors=True)
         print(f"FAILED: {error}\nThe earlier results, if any, were not changed.")
         return 1
-    results.save(report)
     print(f"Wrote {folder} and {report}")
     return 0
 

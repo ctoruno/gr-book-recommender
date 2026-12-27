@@ -10,6 +10,7 @@ sidebar:
 import DataTable from "../../../components/DataTable.astro";
 import ResultsTable from "../../../components/ResultsTable.astro";
 import evaluation from "../../../data/evaluation.json";
+import als from "../../../data/results/als.json";
 import popularity from "../../../data/results/popularity.json";
 
 export const percent = (value) => `${(value * 100).toFixed(0)}%`;
@@ -18,9 +19,13 @@ export const scored = Object.fromEntries(evaluation.windows.map((row) => [row.wi
 export const rare = scored.B.popularity_groups[0];
 export const famous = scored.B.popularity_groups.at(-1);
 export const works = scored.B.popularity_groups.reduce((sum, row) => sum + row.works, 0);
-export const results = [popularity];
+export const results = [popularity, als];
 export const year = popularity.windows.find((row) => row.window === "B");
 export const everyone = year.slices.find((row) => row.slice === "all");
+export const alsYear = als.windows.find((row) => row.window === "B");
+export const alsEveryone = alsYear.slices.find((row) => row.slice === "all");
+export const alsRare = alsYear.popularity_groups[0];
+export const differences = [{ model: "ALS − popularity", windows: als.compared_with.windows }];
 export const recallColumns = {
   recall_at_10: "Recall@10",
   recall_at_50: "Recall@50",
@@ -87,6 +92,8 @@ The second is a small experiment. We take each reader with at least five books t
 
 Popularity needs almost no code: count what everyone read in the last three months, and suggest the top of the list. Why three? We tried three, six and twelve months and all of history on the last two months of 2015, and the shortest did best. Books have seasons. A baseline deserves that care, since beating a weak one proves nothing.
 
+The tables also hold the scores of ALS, the model we meet [further down](#the-second-score-readers-with-habits-like-yours). Look only at popularity for now.
+
 <ResultsTable
   caption="Recall in 2016, with 95% intervals. Simulated visitors are the readers of whom we show the model only five to seven favorites."
   results={results}
@@ -129,7 +136,7 @@ Suppose we had met a different crowd of readers. How much would the score move? 
 
 Our intervals are narrow, because we have hundreds of thousands of readers. Don't mistake that for certainty. They tell us about the luck of *which readers* we met. They say nothing about another year, about people who don't use Goodreads, or about a mistake in our rules.
 
-When we have two models, we will compare them reader by reader, on the same thousand crowds. Some readers are easy for every model and some are hard, and looking at the difference for each one removes that noise.
+When we have two models, we compare them reader by reader, on the same thousand crowds. Some readers are easy for every model and some are hard, and looking at the difference for each one removes that noise.
 
 ### Where popularity fails
 
@@ -144,6 +151,66 @@ When we have two models, we will compare them reader by reader, on the same thou
 This table explains the ones above. The {count(famous.works)} most-rated books are {((famous.works / works) * 100).toFixed(1)}% of the catalog, and they received {percent(famous.books_to_predict / scored.B.books_to_predict)} of the reading we try to predict. Popularity finds {percent(year.popularity_groups.at(-1).recall_at_200.value)} of that. The rarest group is {percent(rare.works / works)} of the catalog and {percent(rare.books_to_predict / scored.B.books_to_predict)} of the reading, and there popularity finds {percent(year.popularity_groups[0].recall_at_200.value)}, because a book with few readers doesn't reach the top of a list of the most read.
 
 That is where a better model has room to show its worth. If ours improves only the bottom row, it has learned to be popular. We want it to find something in the first.
+
+## The second score: readers with habits like yours
+
+Popularity gives everyone the same advice. The obvious improvement is to ask people who resemble you. If hundreds of readers finished the same five books you did, the sixth book on their shelves is a good bet for yours.
+
+Comparing you with every other reader directly is slow, and most pairs of readers share almost nothing. [Matrix factorization](/docs/glossary/#matrix-factorization--implicit-als) takes a detour. It gives each book a list of {als.settings.factors} numbers and each reader another, and asks for one thing: when we multiply a reader's numbers with a book's and add everything up, the result should be high for the books they read and low for the rest. Nobody tells the model what the numbers mean. It has to make them useful, and the only way is to give similar numbers to books that attract the same people.
+
+There are two unknowns here, the readers and the books, and solving for both at once is hard. But if we pretend the books are right, finding the best numbers for each reader is a textbook exercise, and the other way around. So we alternate, {als.settings.iterations} times, and stop. That is all the name *alternating least squares*, or ALS, means ([Hu et al. 2008](/docs/references/)).
+
+### What does a missing book mean?
+
+A reader who hasn't read a book may dislike it, or may never have heard of it. We can't tell. ALS doesn't pretend to know. It treats every missing book as a "no" said very quietly, and every book read as a "yes" said out loud.
+
+How loud is for us to choose. We let the rating decide part of it, so a book with five stars speaks louder than one with two. Even a one-star book is a faint "yes", because the reader did pick it up. That is a compromise, and not a comfortable one: the model never learns what somebody hates.
+
+### Placing a stranger
+
+ALS learns numbers for each reader it was trained on, and our visitors aren't among them. Fortunately, the exercise that finds a reader's numbers needs only their books. So when a visitor names five, we solve it once, in a moment, and leave the books as they are. This is called folding in. We do it for everybody we score, also for the readers the model already knows, so that nobody gets a treatment the app couldn't offer.
+
+### Choosing the settings
+
+We tried nine combinations of settings on the last two months of 2015 and kept the best, as we did for popularity. To save time, each one learned from a quarter of the readers and was scored on a tenth. Then the winner was trained on everybody. The most important was how many numbers each book gets. More was better every time, up to the largest we allowed. An even larger model did better still in a small trial, though not for the simulated visitors. We stopped here because this version is already twice the size of the model it is meant to challenge. So remember that ALS could be pushed a little further than you see.
+
+### What it achieved
+
+ALS finds {percent(alsEveryone.metrics.recall_at_200.value)} of what our readers went on to read in 2016, where popularity found {percent(everyone.metrics.recall_at_200.value)}. It also suggests {percent(alsEveryone.coverage_at_200)} of the catalog to somebody, instead of {(everyone.coverage_at_200 * 100).toFixed(1)}%. Nobody told it what any book is about.
+
+Now we can do what we promised, and compare the two reader by reader:
+
+<ResultsTable
+  caption="ALS minus popularity in 2016, with 95% intervals. Above zero, ALS is better."
+  results={differences}
+  window="B"
+  columns={{
+    recall_at_10: "Recall@10",
+    recall_at_200: "Recall@200",
+    ndcg_at_10: "NDCG@10",
+    mrr: "MRR",
+  }}
+  difference
+/>
+
+Start with everyone. ALS is much better at getting good books into the 200, and hardly better at putting them at the very top. For a retrieval step that is a fine trade, since ordering the list is somebody else's job. For readers with three to seven books it is better at both.
+
+Then read the last row. For the simulated visitors, the people our app is for, ALS *loses*. At the end of 2015 the two were level in Recall@200 for this group, but over the whole of 2016 ALS falls behind in every column. How can that be, when it wins so clearly for real readers with three to seven books?
+
+Remember how the experiment works. We took people with long histories and hid most of them. ALS looks at the five to seven books that are left, understands the taste behind them, and suggests what such a reader would love. Very likely, the reader did love some of those books, long before we hid them. The better a model understands the taste, the more often this will happen to it. Our rules count those as wrong answers, because a visitor gains nothing from hearing about a book they have finished. So part of this loss is probably a compliment in disguise. It is still a loss. The app will face the same problem, which is one reason it needs a button that says ["Already read"](/docs/app/).
+
+<ResultsTable
+  caption="ALS minus popularity in Recall@200 for 2016, by how many ratings a book had when the year began."
+  results={differences}
+  window="B"
+  by="popularity_groups"
+  columns={{ recall_at_200: "Recall@200" }}
+  difference
+/>
+
+By popularity of the book, the picture is the one we hoped for. ALS gives up a little on the famous books and gains a lot in the middle. But look at the first row, the rare books. It improves on zero, and that is the best we can say: ALS finds {(alsRare.recall_at_200.value * 100).toFixed(1)}% of that reading. A book with few readers gives it little to learn from, and a book with none gives it nothing. No amount of tuning repairs that, because the information isn't there.
+
+It is, however, on the back cover. That is where we go next.
 
 ## Turning books and readers into points on a map
 
