@@ -9,7 +9,7 @@ interface Interval {
 interface Row {
   slice?: string;
   group?: string;
-  readers: number;
+  readers?: number;
   metrics?: Record<string, Interval>;
   [column: string]: unknown;
 }
@@ -24,11 +24,20 @@ interface Props {
   // The metrics to show, with their labels.
   columns: Record<string, string>;
   by?: "slices" | "popularity_groups";
+  // Whether the numbers are one model minus another, and so need a sign.
+  difference?: boolean;
 }
 
-const { caption, results, window, columns, by = "slices" } = Astro.props;
+const {
+  caption,
+  results,
+  window,
+  columns,
+  by = "slices",
+  difference = false,
+} = Astro.props;
 
-const models: Record<string, string> = { popularity: "Popularity" };
+const models: Record<string, string> = { popularity: "Popularity", als: "ALS" };
 const slices: Record<string, string> = {
   all: "Everyone",
   short_history: "3–7 earlier reads",
@@ -45,13 +54,19 @@ const rows = found[0].rows.flatMap((_, index) =>
   found.map(({ model, rows }) => ({ model, row: rows[index] })),
 );
 
+function show(value: number): string {
+  if (!difference) return value.toFixed(3);
+  const sign = Math.abs(value) < 0.0005 ? "" : value > 0 ? "+" : "−";
+  return sign + Math.abs(value).toFixed(3);
+}
+
 function cell(row: Row, column: string): { value: string; range?: string } {
   const score = (row.metrics?.[column] ?? row[column]) as Interval | number;
   // Coverage is a share of the catalog, and has no interval.
   if (typeof score === "number") return { value: `${(score * 100).toFixed(2)}%` };
   return {
-    value: score.value.toFixed(3),
-    range: `${score.low.toFixed(3)}–${score.high.toFixed(3)}`,
+    value: show(score.value),
+    range: `${show(score.low)}${difference ? " to " : "–"}${show(score.high)}`,
   };
 }
 ---
@@ -71,7 +86,7 @@ function cell(row: Row, column: string): { value: string; range?: string } {
         <tr>
           <th scope="row">
             {row.group ?? slices[row.slice ?? ""]}
-            <small>{row.readers.toLocaleString("en-US")} readers</small>
+            {row.readers && <small>{row.readers.toLocaleString("en-US")} readers</small>}
           </th>
           <td>{model}</td>
           {Object.keys(columns).map((column) => {

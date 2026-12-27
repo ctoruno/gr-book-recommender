@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 # Window C is missing on purpose. Feature 017 reports it.
 WindowName = Literal["validation", "B"]
 Share = Annotated[float, Field(ge=0, le=1)]
+Change = Annotated[float, Field(ge=-1, le=1)]
 Count = Annotated[int, Field(ge=0)]
 
 
@@ -20,8 +21,14 @@ class Record(BaseModel):
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        text = self.model_dump_json(indent=2) + "\n"
-        path.write_text(text, encoding="utf-8", newline="\n")
+        text = self.model_dump_json(indent=2, exclude_none=True) + "\n"
+        # Written beside the old file first, so that a failure can't leave half of it.
+        new = path.with_name(f"{path.name}.new")
+        try:
+            new.write_text(text, encoding="utf-8", newline="\n")
+            new.replace(path)
+        finally:
+            new.unlink(missing_ok=True)
 
 
 class GroupCounts(Record):
@@ -97,6 +104,46 @@ class WindowResults(Record):
     popularity_groups: list[GroupResults]
 
 
+class Difference(Record):
+    """One model minus another, over the same readers."""
+
+    value: Change
+    low: Change
+    high: Change
+
+    @model_validator(mode="after")
+    def in_order(self) -> Self:
+        if self.low > self.high:
+            raise ValueError("The interval ends before it starts")
+        return self
+
+
+class SliceDifferences(Record):
+    slice: Literal["all", "short_history", "demo"]
+    recall_at_10: Difference
+    recall_at_200: Difference
+    ndcg_at_10: Difference
+    mrr: Difference
+
+
+class GroupDifferences(Record):
+    group: str
+    recall_at_200: Difference
+
+
+class WindowDifferences(Record):
+    window: WindowName
+    slices: list[SliceDifferences]
+    popularity_groups: list[GroupDifferences]
+
+
+class Comparison(Record):
+    """This model minus an earlier one."""
+
+    model: str
+    windows: list[WindowDifferences]
+
+
 class Results(Record):
     """How one model did."""
 
@@ -106,3 +153,4 @@ class Results(Record):
     seed: int
     settings: dict[str, Any]
     windows: list[WindowResults]
+    compared_with: Comparison | None = None

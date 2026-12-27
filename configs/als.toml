@@ -1,0 +1,16 @@
+# Settings of the ALS baseline, read by pipelines/als.py.
+
+seed = 42
+
+# The best of the grid by Recall@200 on everyone in `validation`. Copied by hand from
+# `uv run python pipelines/als.py --tune`.
+[chosen]
+factors = 256
+alpha = 30
+regularization = 100
+iterations = 5
+
+# `--tune` tries every combination, with the other settings as chosen above.
+[grid]
+factors = [64, 128, 256]
+alpha = [3, 10, 30]

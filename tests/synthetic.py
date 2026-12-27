@@ -1,7 +1,7 @@
 """A small, seeded, made-up book graph, in the format of the real raw files."""
 
 import json
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from random import Random
 from typing import Any
@@ -208,3 +208,31 @@ def write_graph(graph: Graph, raw_dir: Path) -> list[RawFile]:
         path.write_bytes(text.encode())
         files.append(RawFile(name, path.stat().st_size, sha256(path)))
     return files
+
+
+def planted_reads(
+    seed: int = 0, groups: int = 4, readers: int = 200, works: int = 30
+) -> list[tuple[str, int, int, str]]:
+    """Reads by groups of readers who like their own group's books.
+
+    Rows are user, work, rating and day. Work `w` belongs to group `w // 100`. Everyone
+    reads 5-18 books of their own group and one of another before November 2015. Then
+    they read two more of their own: one that November, and one in 2016.
+    """
+    rng, rows = Random(seed), []
+    for group in range(1, groups + 1):
+        own = range(group * 100, group * 100 + works)
+        for number in range(readers):
+            user = f"group-{group}-{number:03}"
+            *known, november, later = rng.sample(own, rng.randrange(7, 21))
+            for work in known:
+                day = date(2015, 1, 1) + timedelta(days=rng.randrange(300))
+                rows.append((user, work, rng.choice([4, 5]), day.isoformat()))
+            other = rng.choice([g for g in range(1, groups + 1) if g != group])
+            stray = other * 100 + rng.randrange(works)
+            rows += [
+                (user, stray, rng.randrange(4), "2015-05-05"),
+                (user, november, 5, "2015-11-15"),
+                (user, later, 5, "2016-05-01"),
+            ]
+    return rows

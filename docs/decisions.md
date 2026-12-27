@@ -606,6 +606,55 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Decision:** NDCG uses a gain of 2^grade − 1, with the grades in D-051.
 - **Rationale:** *TODO: add.* Proposed in the 007 spec and approved without comment. The reason given with the proposal: this is LightGBM's default, so the ranker is trained on what is measured.
 
+## D-087: ALS settings are chosen on everyone, not on simulated visitors
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Decision:** ALS uses the settings with the best Recall@200 for all scored readers in `validation`: 256 factors and alpha 30, at regularization 100 and 5 iterations. The alternative was to choose by the simulated visitors of D-018, who are closer to what the app does.
+- **Rationale:** *TODO: add.* Proposed in the 008 spec and approved without comment. The reason given with the proposal: it is the same rule as for popularity.
+
+## D-088: The ALS grid stops at 256 factors
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Decision:** `--tune` tries 64, 128 and 256 factors with alpha 3, 10 and 30. The site says that a larger ALS would score higher.
+- **Rationale:** *TODO: add.* Proposed in the 008 spec and approved without comment. The reason given with the proposal: 256 is already twice the two-tower's 128 dimensions, and 512 did nothing for simulated visitors, although it raised Recall@200 for everyone from 0.271 to 0.283 in a trial on a quarter of the training users.
+
+## D-089: Model settings live in TOML files under `configs/`
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Decision:** Settings are TOML, not YAML, and are checked with Pydantic. The winner of a search is copied in by hand. This answers Q6.
+- **Rationale:** *TODO: add.* Proposed in the 008 spec and approved without comment. The reason given with the proposal: Python reads TOML without another dependency, `tags.toml` already uses it, and copying by hand makes a change of settings visible in git.
+
+## D-090: ALS weighs reads by their rating, from 0.25 to 2
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Decision:** A read weighs 0.25, 0.5, 1, 1.5 or 2 for 1 to 5 stars, and 1 without a rating. A 1-star read is still a weak positive, as D-042 requires.
+- **Rationale:** *TODO: add.* Proposed in the 008 spec and approved without comment. The reason given with the proposal: none was given for these values beyond D-042.
+
+## D-091: ALS trains on catalog books only
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Decision:** Reads of books outside the catalog are left out of the training matrix.
+- **Rationale:** *TODO: add.* Proposed in the 008 spec and approved without comment. The reason given with the proposal: they don't help. Training on all 515,832 books of the 5-core gave the same Recall@200 as on the 122,356 in the catalog.
+
+## D-092: ALS folds in every reader
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Decision:** A reader's vector is always worked out from their profile and the finished book vectors, also for readers who were in training.
+- **Rationale:** *TODO: add.* Proposed in the 008 spec and approved without comment. The reason given with the proposal: it is the only way to place someone new, so everyone is treated alike.
+
+## D-093: MLflow's usage telemetry is off
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Decision:** `grbookrec.tracking` switches off the usage reports that MLflow sends by default.
+- **Rationale:** *TODO: add.* Proposed in the 008 spec and approved without comment. The reason given with the proposal: none was given beyond them being on by default.
+
 ---
 
 ## Template
