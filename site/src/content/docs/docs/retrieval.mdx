@@ -14,6 +14,7 @@ import evaluation from "../../../data/evaluation.json";
 import als from "../../../data/results/als.json";
 import content from "../../../data/results/content.json";
 import popularity from "../../../data/results/popularity.json";
+import sample from "../../../data/two-tower-sample.json";
 
 export const percent = (value) => `${(value * 100).toFixed(0)}%`;
 export const count = (value) => value.toLocaleString("en-US");
@@ -35,6 +36,12 @@ export const contentRare = contentYear.popularity_groups[0];
 export const contentDifferences = [
   { model: "Content − popularity", windows: content.compared_with.windows },
 ];
+export const steps = sample.points.map((point) => ({
+  examples: point.examples,
+  loss: point.loss.toFixed(2),
+  all: point.recall_at_200_all.toFixed(3),
+  demo: point.recall_at_200_demo.toFixed(3),
+}));
 export const recallColumns = {
   recall_at_10: "Recall@10",
   recall_at_50: "Recall@50",
@@ -305,35 +312,81 @@ So we kept the simple version. The limit costs the long books a little, and you 
 
 Picture an enormous map where every book is a point, and similar books sit near each other. If we could place a reader on the same map, recommending would be easy: look at what is nearby.
 
-A [two-tower model](/docs/glossary/#two-tower-model-dual-encoder-dssm) learns such a map. One network, the book tower, turns a book into a point. Another, the user tower, turns a reading history into a point. We train them together, so that readers land close to the books they went on to read.
+A [two-tower model](/docs/glossary/#two-tower-model-dual-encoder-dssm) learns such a map. The idea goes back to [Huang et al. (2013)](/docs/references/), and our version is closest to the one [Yi et al. (2019)](/docs/references/) built for YouTube. One network, the book tower, turns a book into a point. Another, the user tower, turns a reading history into a point. We train them together, so that readers land close to the books they went on to read.
 
 What makes this fast is that the towers never look at each other until the very end. We can place all the books on the map in advance, and only the visitor has to be placed when they arrive. What makes it limited is the same thing. The model can't notice a detail such as "this is the sequel to what you just read", because it never sees the reader and the book side by side. We accept that here, because the ranking step exists to repair it.
 
 ## What the book tower reads
 
-The book tower will combine a book's description, tags, author, genres and a few numbers such as its length.
+The book tower combines a book's description, its tags, its first author, its genres, and four numbers: how many ratings it had when the window began, their average, its length and its year.
 
-The description needs the most thought. We could train a language model on our own data, which would fit best, but every training step would change the meaning of every description, and we would pay to recompute them all. So we will use the embeddings we [already have](#the-third-score-books-that-sound-alike). They aren't tuned to the taste of readers, and we accept that in exchange for a cost we can afford.
+The description needs the most thought. We could train a language model on our own data, which would fit best, but every training step would change the meaning of every description, and we would pay to recompute them all. So we use the embeddings we [already have](#the-third-score-books-that-sound-alike). They aren't tuned to the taste of readers, and we accept that in exchange for a cost we can afford.
 
-The tower also gets the book's identity, so it can learn what no description says. That is dangerous: identity is such an easy answer that the model could memorize famous books and ignore everything else. So during training we will hide it at random, a trick called [ID dropout](/docs/glossary/#id-dropout-dropoutnet). The model then has to learn to manage without it, which is exactly the situation of a new book.
+Tags and authors have no numbers of their own, so the model learns some. Each tag gets a list of 64, and a book gets the average of its tags, where a tag that many people used counts for more. Each author gets a list too, but only if they have at least three books in the catalog. From fewer there is little to learn, so all the others share one list, which amounts to saying "an author we don't know much about".
+
+Finally, each book gets a list of 64 numbers of its own, tied to nothing but which book it is. We call it the book's identity. The model fills it in during training from who reads the book, so it can hold what no description says: that a certain fantasy novel, say, is mostly loved by romance readers. That is dangerous: identity is such an easy answer that the model could memorize famous books and ignore everything else. So during training we hide it {percent(sample.settings.id_dropout)} of the time, a trick called [ID dropout](/docs/glossary/#id-dropout-dropoutnet). The model then has to learn to manage without it, which is exactly the situation of a new book. We do the same with the books in a reader's history.
+
+All of this goes through a [multi-layer perceptron](/docs/glossary/#mlp-multi-layer-perceptron), the plainest kind of neural network. Its three layers get narrower, and 128 numbers come out: the book's place on the map. Nothing more elaborate is needed to begin with: a language model has already read the description, and what remains is a plain list of numbers with no order to exploit. We stretch or shrink every point until it lies at the same distance from the center, so that only its direction counts. Otherwise the model could favor a book with everyone, simply by pushing it further out.
 
 ## Why the user tower doesn't know who you are
 
 The classic method learns a separate set of numbers for every user. It works well for people who were there during training. None of our visitors were.
 
-So the user tower will never see a user's identity, only a list of books: the last 50 at most, averaged, with more weight on the recent and the well-loved ones. Averaging is crude. It forgets the order, and a reader who loves both space opera and military history may land somewhere in between. More elaborate networks handle these problems, at a higher price in computation and tuning. [SASRec](/docs/glossary/#sasrec), for example, reads the history in order, so it can notice that someone has just finished the first two books of a trilogy. [Multi-interest models](/docs/glossary/#multi-interest-models-mind-comirec) give each reader several points on the map instead of one, so our reader could have one among the space operas and another among the military histories. We start with the version that is simple and works for strangers.
+So the user tower never sees a user's identity, only a list of books: the last 50 at most, averaged, with more weight on the well-loved ones. Averaging is crude. It forgets the order, and a reader who loves both space opera and military history may land somewhere in between. More elaborate networks handle these problems, at a higher price in computation and tuning. [SASRec](/docs/glossary/#sasrec), for example, reads the history in order, so it can notice that someone has just finished the first two books of a trilogy. [Multi-interest models](/docs/glossary/#multi-interest-models-mind-comirec) give each reader several points on the map instead of one, so our reader could have one among the space operas and another among the military histories. We start with the version that is simple and works for strangers.
 
-One gap remains. The people in our data have often read dozens or hundreds of books, and a visitor gives us five to seven. A model that has only seen long histories would be lost. So for a good share of the training examples, we will [cut the history down](/docs/glossary/#history-truncation-augmentation) to a handful of books, and the model will practice on the situation it is going to face.
+One gap remains. The people in our data have often read dozens or hundreds of books, and a visitor gives us five to seven. A model that has only seen long histories would be lost. So for {percent(sample.settings.short_share)} of the training examples, we [cut the history down](/docs/glossary/#history-truncation-augmentation) to between three and ten books, and the model practices on the situation it is going to face.
+
+Two ideas about that average made no difference in a small trial. We had planned to give more weight to recent books, since taste changes. We dropped that one, and a visitor doesn't tell us when they read their favorites anyway. Counting well-loved books for more didn't help either. We kept it all the same, because it is the only way for a visitor to say "I loved this" rather than "I liked it".
+
+## Choosing what to practice on
+
+A training example is a small exam. We take one book that somebody read, hide it, show the model what the same person had read before that day, and ask it to guess. *Before that day* is strict: books finished on the same day don't count, because we can't tell which came first.
+
+Which books should be on the exam? Our first answer was all of them, from every year. More data is better, we thought. The trial disagreed. We gave the model the same number of examples each time, drawn from all years, then from the last two years, the last year and the last six months. Every time the period got shorter, the model got better, for everyone and for the simulated visitors. Only the readers with three to seven books seemed to go the other way, but there were about a hundred of them, too few to say.
+
+The likely reason is the one we met with popularity. What people picked up in 2010 is a poor guide to what they will pick up next month. So the exam covers only the last {sample.settings.target_months} months. The histories still go back to the beginning, so a book you loved in 2009 can help to guess what you read last week.
+
+Don't take the number as settled. Our test period begins the day after those months end, which may flatter the short ones. And with few examples, a short period gets a more thorough look than a long one. We will compare it with a full year when we train on everything.
+
+Two more rules keep the exam fair:
+
+- **No bulk imports.** When someone adds 20 or more books on one day, they are probably filling in the past, not choosing what to read next. Those books still count as history, but we don't ask the model to guess them.
+- **At most 20 books per reader** in each round, drawn anew each time. Otherwise the model would mostly learn the taste of the few who read hundreds.
 
 ## Learning from what readers didn't choose
 
 To learn that a reader belongs near one book, the model must also learn what they belong far from. Comparing against the whole catalog at every step would be exact, and far too slow.
 
-There is a neat shortcut. We train on thousands of reader–book pairs at a time, so for each reader, the books of all the others can serve as [the wrong answers](/docs/glossary/#in-batch-negatives). They cost nothing extra, since we have computed them already.
+There is a neat shortcut, known as [in-batch negatives](/docs/glossary/#in-batch-negatives). We train on about {count(sample.settings.batch_size)} reader–book pairs at a time, so for each reader, the books of all the others can serve as the wrong answers. They cost nothing extra, since we have computed them already. [Hidasi et al. (2016)](/docs/references/) used it early on for recommendations, and [Yi et al. (2019)](/docs/references/) for a two-tower model like ours. We make one exception. If the reader has read one of those books too, calling it wrong would be a lie, so we leave it out.
 
 But look at who ends up in the role of wrong answer. A bestseller appears in many pairs, so it gets pushed away again and again, simply for being popular. The model would learn to avoid good books because they are well known. The remedy is the [logQ correction](/docs/glossary/#logq-correction): we work out how likely each book was to show up as a wrong answer, and adjust its score to compensate.
 
-It is easy to get this subtly wrong. We limit how many examples each heavy reader contributes, which changes how often each book shows up. The correction must use those real odds, not the simple count of readers.
+It is easy to get this subtly wrong. We limit how many examples each heavy reader contributes, which changes how often each book shows up. The correction must use those real odds, not the simple count of readers. So we worked them out from our own rules, and then checked them by simulating the draw two thousand times on made-up readers.
+
+Is it worth the trouble? In the trial we once left the correction out, and nothing else we tried did as much damage. The model lost most of what it had learned.
+
+## A rehearsal
+
+Training on everything takes a while, and a mistake in the plumbing would waste all of it. So first we held a rehearsal. We trained the model once on a quarter of the readers, {count(sample.examples)} examples, and stopped five times along the way to see how it was doing.
+
+<DataTable
+  caption="The rehearsal, step by step, at the end of 2015. Both recall columns are Recall@200."
+  columns={[
+    { key: "examples", label: "Examples seen", format: "count" },
+    { key: "loss", label: "Loss" },
+    { key: "all", label: "Everyone" },
+    { key: "demo", label: "Simulated visitors" },
+  ]}
+  rows={steps}
+/>
+
+The [loss](/docs/glossary/#contrastive-loss--infonce) says how badly the model tells the right book from the wrong ones in its batch, so it should fall. Recall should rise. If one moved without the other, we would suspect that the model was learning the exam and not the subject.
+
+Please read this as a rehearsal, not a result. The model has seen a fraction of the data, once. We scored it on {count(sample.scored)} readers, a tenth of the usual number, and there are no intervals. It shows that the parts work together. Whether this model beats the three simple ones is a question for the full training, on all the readers, by the same rules as the others.
+
+There is also a caveat about what the model was allowed to know. This run used the tags, genres, titles and descriptions, and all four were collected in late 2017, after the moment we pretend to stand at. They may give away a little of the future, [as we explain here](/docs/data/). For the full training we will also show the scores without tags and genres, so that you can see how much depends on them.
+
+One weakness is already visible. In the trial, the model suggested only a small part of the catalog to anyone, and almost never found the rare books, the very ones we hoped it would. More training may change that. We will look at it closely.
 
 ## Searching the map
 

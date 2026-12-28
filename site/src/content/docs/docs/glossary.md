@@ -238,6 +238,7 @@ Uses the other examples' targets in the same batch as negatives.
 
 - **Solves:** free negatives, since their vectors are already computed.
 - **Trade-offs:** negatives are drawn in proportion to popularity (biased); possible false negatives (two users in the batch reading the same book; mask these).
+- **References:** [Hidasi et al. 2016; Yi et al. 2019](/docs/references/).
 
 ### logQ correction
 

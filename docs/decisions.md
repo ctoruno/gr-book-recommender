@@ -704,6 +704,55 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Decision:** Vectors exist for the 147,422 works in the catalog of any window, not for every work in the 5-core.
 - **Rationale:** *TODO: add.* Proposed in the 009 spec and approved without comment. The reason given with the proposal: it is the same choice as for ALS (D-091), and the cache can be extended if 010 needs more.
 
+## D-101: Test a multi-interest user tower
+
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Decision:** Feature 031 trains a user tower that gives each reader several points, and compares it with the simple one of D-047. It runs after 012 and before 013. The alternative was a SASRec-style tower.
+- **Rationale:** The user wants to test a more elaborate network as well. The reasons given with the proposal: averaging a history blends separate tastes, SASRec relies on a reading order that visitors don't give, and changing the retrieval model after 013 would mean rebuilding the ranker's data.
+
+## D-102: The two-tower learns from the last 6 months
+
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Decision:** Only reads of the last 6 months before the cutoff are training targets. Histories still reach back to the start. Feature 011 compares this with 12 months in a full training on `validation`.
+- **Rationale:** *TODO: add.* The user chose 6 months, with 12 as the alternative to compare. The reason given with the proposal: 6 months did best in a small trial on `validation`.
+
+## D-103: Bulk imports are found again for training
+
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Decision:** Bulk imports aren't training targets either, as in D-067. Training finds them as days on which a reader has 20 or more catalog books, and doesn't use the stored flag.
+- **Rationale:** *TODO: add.* Proposed in the 010 spec and approved without comment. The reason given with the proposal: the stored flag can depend on books finished after the cutoff, and targets from bulk imports lowered recall in the trial.
+
+## D-104: History books are weighted by rating, not by date
+
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Decision:** The user tower weights the last 50 books by rating, as ALS does (D-090). Recent books get no extra weight, although the design document planned it.
+- **Rationale:** *TODO: add.* Proposed in the 010 spec and approved without comment. The reason given with the proposal: neither weight made a difference in the trial, a visitor's books have no dates, and ratings are the only way "loved" can count more than "liked".
+
+## D-105: Only the first author counts
+
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Decision:** The book tower learns a vector for a book's first author. Authors with fewer than 3 catalog books share one "unknown" vector.
+- **Rationale:** *TODO: add.* Proposed in the 010 spec and approved without comment.
+
+## D-106: Identity is hidden equally often for every book
+
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Decision:** In training, a book's identity is hidden 20% of the time, however rare the book is. The design document suggests hiding it more often for rare books. The same is done to the books in a reader's history, which the 010 spec didn't mention.
+- **Rationale:** *TODO: add.* The equal rate was proposed in the 010 spec and approved without comment. Hiding history books was reported at the hand-off, before the user confirmed the feature.
+
+## D-107: The site shows the rehearsal
+
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Decision:** The site shows the learning curve of the small laptop run, marked as a sample and not a result. No search for the best settings is made on it.
+- **Rationale:** *TODO: add.* Proposed in the 010 spec and approved without comment. The reason given with the proposal: the sample is too small to choose settings well.
+
 ---
 
 ## Template

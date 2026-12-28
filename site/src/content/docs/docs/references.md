@@ -30,6 +30,7 @@ The two papers marked *UCSD Book Graph* introduced the dataset this project is b
 - He, K., Zhang, X., Ren, S., & Sun, J. (2016). *Deep Residual Learning for Image Recognition.* CVPR.
 - He, K., Fan, H., Wu, Y., Xie, S., & Girshick, R. (2020). *Momentum Contrast for Unsupervised Visual Representation Learning* (MoCo). CVPR.
 - He, X., Liao, L., Zhang, H., Nie, L., Hu, X., & Chua, T.-S. (2017). *Neural Collaborative Filtering.* WWW.
+- Hidasi, B., Karatzoglou, A., Baltrunas, L., & Tikk, D. (2016). *Session-based Recommendations with Recurrent Neural Networks* (GRU4Rec). ICLR.
 - Hu, Y., Koren, Y., & Volinsky, C. (2008). *Collaborative Filtering for Implicit Feedback Datasets.* ICDM.
 - Huang, P.-S., He, X., Gao, J., Deng, L., Acero, A., & Heck, L. (2013). *Learning Deep Structured Semantic Models for Web Search using Clickthrough Data* (DSSM). CIKM.
 - Jean, S., Cho, K., Memisevic, R., & Bengio, Y. (2015). *On Using Very Large Target Vocabulary for Neural Machine Translation.* ACL.

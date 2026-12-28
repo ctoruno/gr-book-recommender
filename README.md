@@ -35,6 +35,7 @@ gr-book-recommender/
 ├── src/grbookrec/        Shared Python package, for training and for the app
 │   ├── data/             What the raw files are, and how to check them
 │   ├── eval/             Metrics, intervals and the format of the results
+│   ├── features/         What the models are told about books and readers
 │   └── models/           The models that make recommendations
 ├── configs/              Settings of the trained models
 ├── pipelines/            One script per step, listed under Pipelines
@@ -105,6 +106,7 @@ Each step is a script in `pipelines/`. Run them from the root of the repository,
 | `uv run python pipelines/als.py` | Trains and scores the second baseline, which suggests what readers with similar habits have read. Compares it with popularity. Takes about 15 minutes and writes 244 MB of models to `data/interim/als/`. With `--tune`, it tries the settings listed in `configs/als.toml` instead, in about 5 minutes. |
 | `uv run python pipelines/embed.py` | Turns the title and description of each catalog book into a vector, with a small language model that runs on your computer. Takes about an hour and writes 260 MB to `data/interim/embeddings/`. Running it again encodes only what changed, and a run that was stopped continues where it was. With `--measure`, it reports how much of the texts the model leaves unread instead, in under a minute. |
 | `uv run python pipelines/content.py` | Scores the third baseline, which suggests books that sound like the ones a reader has read. Compares it with popularity. Takes about 11 minutes. |
+| `uv run python pipelines/two_tower.py --sample` | Rehearses the main retrieval model, a neural network with two towers: trains it once on a small sample, with the settings in `configs/two_tower.toml`, and measures how it learns. Takes about 2.5 minutes and saves no model. The full training comes with a later feature, so `--sample` is required for now. |
 
 - `doctor` needs a Modal token. Run `uv run modal setup` once to store one on your computer. The other steps don't use Modal.
 - The raw files take 88 GB in `data/raw/`, and the tables about 5 GB more.
@@ -143,8 +145,9 @@ The runs are grouped into experiments:
 |---|---|---|
 | `als-tune` | `pipelines/als.py --tune` | Choosing settings, with one run for each combination in `configs/als.toml`. Sort by `all.recall_at_200`: the best one goes into `[chosen]` in that file, by hand. |
 | `als` | `pipelines/als.py` | The model with the chosen settings, with one run for each time window. |
+| `two-tower-sample` | `pipelines/two_tower.py --sample` | Rehearsals of the two-tower. Each run also holds curves, which show the loss and the scores after a growing number of examples. |
 
-Don't compare scores between the two: `als-tune` uses only a sample of the readers, to be quick.
+Don't compare scores between `als` and the others: `als-tune` and `two-tower-sample` use only a sample of the readers, to be quick.
 
 Each run holds:
 

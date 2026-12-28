@@ -1,0 +1,23 @@
+# Settings of the two-tower, read by pipelines/two_tower.py.
+
+seed = 42
+
+[model]
+# Whether the book tower sees tags and genres. They aren't dated, so the main results
+# are also needed without them.
+tags_and_genres = true
+# How often a book's identity is hidden in training, so that its content matters too.
+id_dropout = 0.2
+dropout = 0.1
+# Where the temperature starts. It is learned.
+temperature = 0.05
+
+[training]
+# Only reads of the last months before the cutoff are guessed. Histories go back to
+# the start.
+target_months = 6
+# The share of examples that get only 3-10 books of the reader's history.
+short_share = 0.4
+batch_size = 4096
+learning_rate = 0.001
+epochs = 1

@@ -1,0 +1,55 @@
+{
+  "window": "validation",
+  "split_manifest_sha256": "905b198eeca5d3cfe10d93b9b685d768b6cbf2e5b319d16dfefccdeaf4a60449",
+  "git_commit": "de00ccf6add1cd7947501fc2f5d6142abdf5cc4d",
+  "uncommitted_changes": true,
+  "seed": 42,
+  "settings": {
+    "tags_and_genres": true,
+    "id_dropout": 0.2,
+    "dropout": 0.1,
+    "temperature": 0.05,
+    "target_months": 6,
+    "short_share": 0.4,
+    "batch_size": 4096,
+    "learning_rate": 0.001,
+    "epochs": 1
+  },
+  "readers": 75749,
+  "targets": 1098549,
+  "examples": 732057,
+  "scored": 20694,
+  "scored_demo": 20163,
+  "points": [
+    {
+      "examples": 147240,
+      "loss": 8.94245,
+      "recall_at_200_all": 0.209567,
+      "recall_at_200_demo": 0.179567
+    },
+    {
+      "examples": 294480,
+      "loss": 7.953354,
+      "recall_at_200_all": 0.254914,
+      "recall_at_200_demo": 0.211008
+    },
+    {
+      "examples": 437630,
+      "loss": 7.724217,
+      "recall_at_200_all": 0.27171,
+      "recall_at_200_demo": 0.221479
+    },
+    {
+      "examples": 584853,
+      "loss": 7.647128,
+      "recall_at_200_all": 0.276086,
+      "recall_at_200_demo": 0.224956
+    },
+    {
+      "examples": 732057,
+      "loss": 7.617443,
+      "recall_at_200_all": 0.277533,
+      "recall_at_200_demo": 0.225798
+    }
+  ]
+}
