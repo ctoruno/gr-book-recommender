@@ -2,6 +2,7 @@
 
 import os
 import sqlite3
+from collections.abc import Sequence
 from contextlib import closing
 from pathlib import Path
 
@@ -29,15 +30,21 @@ def log_run(
     settings: dict[str, float],
     tags: dict[str, str],
     metrics: dict[str, float],
+    curve: Sequence[tuple[int, dict[str, float]]] = (),
     database: Path = DATABASE,
 ) -> None:
-    """Record one training run. Give averages only, never a reader or a book."""
+    """Record one training run. Give averages only, never a reader or a book.
+
+    `curve` holds metrics that were measured along the way, each after a step.
+    """
     try:
         mlflow.set_tracking_uri(f"sqlite:///{database.resolve().as_posix()}")
         mlflow.set_experiment(experiment)
         with mlflow.start_run(run_name=name, tags=tags):
             mlflow.log_params(settings)
             mlflow.log_metrics(metrics)
+            for step, measured in curve:
+                mlflow.log_metrics(measured, step=step)
     # MLflow lets the errors of its database through, which have many types.
     except Exception as error:
         raise ValueError(f"MLflow couldn't record a run: {error}") from error

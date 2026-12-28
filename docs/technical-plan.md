@@ -121,10 +121,11 @@ Each cutoff has its own catalog, k-core and book aggregates, all built only from
 
 ### Retrieval
 
-- **Book tower:** frozen description embedding (384), tags (64), author (32), work ID with dropout (64), genres (10) and as-of-cutoff numeric features, through an MLP to 128 dimensions.
-- **User tower:** weighted pooling over the last 50 positives, through an MLP to 128 dimensions.
+- **Book tower:** frozen embedding of title and description (384), tags (64), first author (32), work ID with dropout (64), genres (10) and four numbers as of the cutoff, through an MLP to 128 dimensions. A setting leaves out tags and genres.
+- **User tower:** the last 50 catalog books, each a learned vector (64, with the same dropout) and its text reduced to 64, averaged with the rating weights of ALS, through an MLP to 128 dimensions. Recent books get no extra weight.
+- **Targets:** reads of the last 6 months before the cutoff with at least 3 earlier ones, without bulk imports, and at most 20 per reader in each epoch. 011 compares 6 months with 12. Histories go back to the start.
 - **Training:** in-batch softmax with logQ from the real sampling distribution. About 40% of histories are cut to 3–10 books. Mask other known positives of the same user, not only repeated target books.
-- **Books that are new since window A** use the "unknown" ID vector and rely on their content.
+- **Books that were never a target** use the "unknown" ID vector and rely on their content.
 - **Comparison:** popularity, ALS and content kNN, on the same users and catalog.
 
 ### Ranking
@@ -195,6 +196,7 @@ Checked on 2026-12-23:
 - ALS on all of window A, 72 million reads of 125,851 catalog books, fits easily. `pipelines/als.py` trains 256 factors in about 90 seconds per window on the laptop, and scores both windows and profiles in 14 minutes, with peak memory of 9.4 GB. The models take 244 MB. Reruns give identical vectors with 1, 4 or 8 threads (008).
 - The CPU-only PyTorch build is locked for Windows and Linux from PyTorch's own package index, and brings no CUDA packages (009).
 - `pipelines/embed.py` encodes the titles and descriptions of the 147,422 books in any window's catalog with `all-MiniLM-L6-v2` on the laptop in 55 minutes, with peak memory of 1.2 GB. The files take 260 MB. No GPU was needed. `pipelines/content.py` scores both windows and profiles in 11 minutes, with peak memory of 9.4 GB (009).
+- `pipelines/two_tower.py --sample` trains the two-tower on a quarter of the `validation` readers in about 2.5 minutes on the laptop, with peak memory under 9 GB. A full epoch would take about 5 minutes without a GPU. Reruns on several threads give identical numbers (010).
 - The series file has no position for each book. It can only be read from titles, for 56% of the books in a series (003).
 
 Still to verify:
@@ -228,7 +230,7 @@ Not planned. Don't build toward them.
 
 - EASE baseline
 - DCN-v2 in the ranker benchmark
-- SASRec-style or multi-interest user tower
+- SASRec-style user tower
 - Mixed or hard negatives
 - Review text features
 - Multilingual books
