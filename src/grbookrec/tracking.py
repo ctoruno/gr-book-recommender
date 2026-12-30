@@ -23,6 +23,20 @@ def check(database: Path = DATABASE) -> None:
         raise ValueError(f"MLflow can't use {database}: {error}") from error
 
 
+def has_run(experiment: str, tag: str, value: str, database: Path = DATABASE) -> bool:
+    """Whether a run with this tag was recorded to its end."""
+    try:
+        mlflow.set_tracking_uri(f"sqlite:///{database.resolve().as_posix()}")
+        found = mlflow.search_runs(
+            experiment_names=[experiment],
+            filter_string=f"tags.{tag} = '{value}' and attributes.status = 'FINISHED'",
+            output_format="list",
+        )
+    except Exception as error:
+        raise ValueError(f"MLflow couldn't look for a run: {error}") from error
+    return len(found) > 0
+
+
 def log_run(
     experiment: str,
     name: str,

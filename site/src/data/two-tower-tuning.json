@@ -1,0 +1,317 @@
+{
+  "job": "tune",
+  "split_manifest_sha256": "905b198eeca5d3cfe10d93b9b685d768b6cbf2e5b319d16dfefccdeaf4a60449",
+  "embeddings_sha256": "2f5ba5133a0018eb717e084b54ebd610510805af8cfabfde3d77662569832acf",
+  "code_sha256": "1c0c23a99cd4d162a4f030ef3784472d535d698929a8e8abe9e850260000902a",
+  "git_commit": "301606061fc2bb3b2e7e7531581074fb3fd6a6a1",
+  "uncommitted_changes": true,
+  "seed": 42,
+  "settings": {
+    "id_dropout": 0.2,
+    "dropout": 0.1,
+    "temperature": 0.05,
+    "short_share": 0.4,
+    "batch_size": 4096.0,
+    "learning_rate": 0.001
+  },
+  "scored": 20694,
+  "scored_demo": 20163,
+  "trainings": [
+    {
+      "window": "validation",
+      "tags_and_genres": true,
+      "target_months": 12,
+      "epochs": 10,
+      "readers": 367855,
+      "targets": 8869352,
+      "examples_per_epoch": 4335043,
+      "device": "NVIDIA A10",
+      "seconds": 876.762329,
+      "dollars": 0.318195,
+      "points": [
+        {
+          "epoch": 1,
+          "examples": 4335043,
+          "loss": 7.703902,
+          "recall_at_200_all": 0.334537,
+          "recall_at_200_demo": 0.247284,
+          "coverage_at_200_all": 0.177981
+        },
+        {
+          "epoch": 2,
+          "examples": 8670086,
+          "loss": 6.995523,
+          "recall_at_200_all": 0.35975,
+          "recall_at_200_demo": 0.260266,
+          "coverage_at_200_all": 0.287456
+        },
+        {
+          "epoch": 3,
+          "examples": 13005129,
+          "loss": 6.867777,
+          "recall_at_200_all": 0.372536,
+          "recall_at_200_demo": 0.263568,
+          "coverage_at_200_all": 0.343318
+        },
+        {
+          "epoch": 4,
+          "examples": 17340172,
+          "loss": 6.790523,
+          "recall_at_200_all": 0.376987,
+          "recall_at_200_demo": 0.26644,
+          "coverage_at_200_all": 0.378919
+        },
+        {
+          "epoch": 5,
+          "examples": 21675215,
+          "loss": 6.732541,
+          "recall_at_200_all": 0.383133,
+          "recall_at_200_demo": 0.267938,
+          "coverage_at_200_all": 0.41407
+        },
+        {
+          "epoch": 6,
+          "examples": 26010258,
+          "loss": 6.684503,
+          "recall_at_200_all": 0.38571,
+          "recall_at_200_demo": 0.268189,
+          "coverage_at_200_all": 0.453725
+        },
+        {
+          "epoch": 7,
+          "examples": 30345301,
+          "loss": 6.645326,
+          "recall_at_200_all": 0.387981,
+          "recall_at_200_demo": 0.268232,
+          "coverage_at_200_all": 0.477427
+        },
+        {
+          "epoch": 8,
+          "examples": 34680344,
+          "loss": 6.615226,
+          "recall_at_200_all": 0.389747,
+          "recall_at_200_demo": 0.268205,
+          "coverage_at_200_all": 0.498684
+        },
+        {
+          "epoch": 9,
+          "examples": 39015387,
+          "loss": 6.596779,
+          "recall_at_200_all": 0.389451,
+          "recall_at_200_demo": 0.268629,
+          "coverage_at_200_all": 0.509293
+        },
+        {
+          "epoch": 10,
+          "examples": 43350430,
+          "loss": 6.590153,
+          "recall_at_200_all": 0.389426,
+          "recall_at_200_demo": 0.268411,
+          "coverage_at_200_all": 0.513404
+        }
+      ]
+    },
+    {
+      "window": "validation",
+      "tags_and_genres": true,
+      "target_months": 6,
+      "epochs": 10,
+      "readers": 302577,
+      "targets": 4388403,
+      "examples_per_epoch": 2929628,
+      "device": "NVIDIA A10",
+      "seconds": 648.203649,
+      "dollars": 0.235246,
+      "points": [
+        {
+          "epoch": 1,
+          "examples": 2929628,
+          "loss": 7.878071,
+          "recall_at_200_all": 0.334828,
+          "recall_at_200_demo": 0.255756,
+          "coverage_at_200_all": 0.13576
+        },
+        {
+          "epoch": 2,
+          "examples": 5859256,
+          "loss": 7.065006,
+          "recall_at_200_all": 0.36128,
+          "recall_at_200_demo": 0.269519,
+          "coverage_at_200_all": 0.209234
+        },
+        {
+          "epoch": 3,
+          "examples": 8788884,
+          "loss": 6.910864,
+          "recall_at_200_all": 0.37315,
+          "recall_at_200_demo": 0.273765,
+          "coverage_at_200_all": 0.286026
+        },
+        {
+          "epoch": 4,
+          "examples": 11718512,
+          "loss": 6.820225,
+          "recall_at_200_all": 0.378968,
+          "recall_at_200_demo": 0.275328,
+          "coverage_at_200_all": 0.336869
+        },
+        {
+          "epoch": 5,
+          "examples": 14648140,
+          "loss": 6.750703,
+          "recall_at_200_all": 0.38223,
+          "recall_at_200_demo": 0.275865,
+          "coverage_at_200_all": 0.38245
+        },
+        {
+          "epoch": 6,
+          "examples": 17577768,
+          "loss": 6.693287,
+          "recall_at_200_all": 0.38504,
+          "recall_at_200_demo": 0.277421,
+          "coverage_at_200_all": 0.42794
+        },
+        {
+          "epoch": 7,
+          "examples": 20507396,
+          "loss": 6.647389,
+          "recall_at_200_all": 0.385165,
+          "recall_at_200_demo": 0.276865,
+          "coverage_at_200_all": 0.461996
+        },
+        {
+          "epoch": 8,
+          "examples": 23437024,
+          "loss": 6.611269,
+          "recall_at_200_all": 0.38651,
+          "recall_at_200_demo": 0.278289,
+          "coverage_at_200_all": 0.492244
+        },
+        {
+          "epoch": 9,
+          "examples": 26366652,
+          "loss": 6.588978,
+          "recall_at_200_all": 0.387165,
+          "recall_at_200_demo": 0.277893,
+          "coverage_at_200_all": 0.495407
+        },
+        {
+          "epoch": 10,
+          "examples": 29296280,
+          "loss": 6.579552,
+          "recall_at_200_all": 0.386712,
+          "recall_at_200_demo": 0.27837,
+          "coverage_at_200_all": 0.501373
+        }
+      ]
+    },
+    {
+      "window": "validation",
+      "tags_and_genres": true,
+      "target_months": 12,
+      "epochs": 5,
+      "readers": 367855,
+      "targets": 8869352,
+      "examples_per_epoch": 4335043,
+      "device": "NVIDIA A10",
+      "seconds": 453.662562,
+      "dollars": 0.164643,
+      "points": [
+        {
+          "epoch": 1,
+          "examples": 4335043,
+          "loss": 7.547818,
+          "recall_at_200_all": 0.3432,
+          "recall_at_200_demo": 0.254273,
+          "coverage_at_200_all": 0.203774
+        },
+        {
+          "epoch": 2,
+          "examples": 8670086,
+          "loss": 6.960695,
+          "recall_at_200_all": 0.362889,
+          "recall_at_200_demo": 0.262058,
+          "coverage_at_200_all": 0.290145
+        },
+        {
+          "epoch": 3,
+          "examples": 13005129,
+          "loss": 6.847955,
+          "recall_at_200_all": 0.370758,
+          "recall_at_200_demo": 0.264366,
+          "coverage_at_200_all": 0.335243
+        },
+        {
+          "epoch": 4,
+          "examples": 17340172,
+          "loss": 6.779496,
+          "recall_at_200_all": 0.374973,
+          "recall_at_200_demo": 0.26683,
+          "coverage_at_200_all": 0.365613
+        },
+        {
+          "epoch": 5,
+          "examples": 21675215,
+          "loss": 6.746268,
+          "recall_at_200_all": 0.376203,
+          "recall_at_200_demo": 0.266438,
+          "coverage_at_200_all": 0.38218
+        }
+      ]
+    },
+    {
+      "window": "validation",
+      "tags_and_genres": true,
+      "target_months": 6,
+      "epochs": 5,
+      "readers": 302577,
+      "targets": 4388403,
+      "examples_per_epoch": 2929628,
+      "device": "NVIDIA A10",
+      "seconds": 324.274591,
+      "dollars": 0.117686,
+      "points": [
+        {
+          "epoch": 1,
+          "examples": 2929628,
+          "loss": 7.683726,
+          "recall_at_200_all": 0.343987,
+          "recall_at_200_demo": 0.260337,
+          "coverage_at_200_all": 0.155285
+        },
+        {
+          "epoch": 2,
+          "examples": 5859256,
+          "loss": 7.019008,
+          "recall_at_200_all": 0.363477,
+          "recall_at_200_demo": 0.270262,
+          "coverage_at_200_all": 0.216385
+        },
+        {
+          "epoch": 3,
+          "examples": 8788884,
+          "loss": 6.88814,
+          "recall_at_200_all": 0.373485,
+          "recall_at_200_demo": 0.274162,
+          "coverage_at_200_all": 0.288699
+        },
+        {
+          "epoch": 4,
+          "examples": 11718512,
+          "loss": 6.811337,
+          "recall_at_200_all": 0.375846,
+          "recall_at_200_demo": 0.275858,
+          "coverage_at_200_all": 0.326514
+        },
+        {
+          "epoch": 5,
+          "examples": 14648140,
+          "loss": 6.77252,
+          "recall_at_200_all": 0.377122,
+          "recall_at_200_demo": 0.275788,
+          "coverage_at_200_all": 0.340204
+        }
+      ]
+    }
+  ]
+}

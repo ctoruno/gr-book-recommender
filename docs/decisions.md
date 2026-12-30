@@ -714,7 +714,7 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 ## D-102: The two-tower learns from the last 6 months
 
 - **Date:** 2026-12-28
-- **Status:** Accepted
+- **Status:** Superseded by D-109
 - **Decision:** Only reads of the last 6 months before the cutoff are training targets. Histories still reach back to the start. Feature 011 compares this with 12 months in a full training on `validation`.
 - **Rationale:** *TODO: add.* The user chose 6 months, with 12 as the alternative to compare. The reason given with the proposal: 6 months did best in a small trial on `validation`.
 
@@ -752,6 +752,27 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Status:** Accepted
 - **Decision:** The site shows the learning curve of the small laptop run, marked as a sample and not a result. No search for the best settings is made on it.
 - **Rationale:** *TODO: add.* Proposed in the 010 spec and approved without comment. The reason given with the proposal: the sample is too small to choose settings well.
+
+## D-108: The two-tower trains on Modal, on an L4 or an A10
+
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Decision:** The full trainings run on Modal GPUs, not on the laptop. A job takes an L4 or, when none is free, an A10, which costs up to a quarter more. The reads go to a private Modal Volume, with numbers in place of user IDs.
+- **Rationale:** The user finds 2 to 5 hours on the laptop too long. The user allowed the A10 after a job had waited about 17 minutes for an L4.
+
+## D-109: The full training uses 12 months and 10 epochs
+
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Decision:** Reads of the last 12 months before the cutoff are training targets, for 10 epochs. This replaces the 6 months of D-102. It had the best Recall@200 for all scored readers in `validation`: 0.389, against 0.387 for 6 months and 10 epochs. For simulated visitors it was worse: 0.268 against 0.278. There was one seed and no intervals.
+- **Rationale:** *TODO: add.* The rule was proposed in the 011 spec before the runs, and approved without comment. The reason given with the proposal: it is the same rule as for ALS (D-087). The user then approved the full training with these settings.
+
+## D-110: The models without tags use the settings chosen with tags
+
+- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Decision:** The grid runs only with tags and genres. The models without them are trained with the winning settings, and get no search of their own.
+- **Rationale:** *TODO: add.* Proposed in the 011 spec and approved without comment.
 
 ---
 

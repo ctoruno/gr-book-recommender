@@ -4,7 +4,10 @@ Books are rows, in the order of their work IDs. A reader is a list of those rows
 """
 
 from collections.abc import Iterator
+from dataclasses import dataclass
 from itertools import pairwise
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 import torch
@@ -13,7 +16,7 @@ from torch import Tensor, nn
 from torch.nn import functional as F
 
 from grbookrec.data.examples import Batch, Examples
-from grbookrec.features.books import BookInputs
+from grbookrec.features.books import BookInputs, BookKeys, places_in
 
 SIZE = 128
 # Learned vectors start with values around 1, and need bigger steps than the layers.
@@ -86,10 +89,15 @@ class TwoTower(nn.Module):
     def temperature(self) -> Tensor:
         return self.log_temperature.exp()
 
+    @property
+    def device(self) -> torch.device:
+        return self.log_temperature.device
+
     def _hide(self, rows: Tensor, unknown: Tensor) -> Tensor:
         """Swap `unknown` books for the "unknown" one, and others by chance."""
         if self.training:
-            unknown = unknown | (torch.rand(rows.shape) < self.params.id_dropout)
+            drawn = torch.rand(rows.shape, device=rows.device)
+            unknown = unknown | (drawn < self.params.id_dropout)
         return torch.where(unknown, self.count, rows)
 
     def optimizer(self, learning_rate: float) -> torch.optim.Optimizer:
@@ -117,20 +125,20 @@ class TwoTower(nn.Module):
     def book_vectors(self) -> np.ndarray:
         """The vector of every book, without anything left to chance."""
         self.eval()
+        rows = torch.arange(self.count, device=self.device)
         with torch.no_grad():
-            parts = [self.books(r) for r in torch.arange(self.count).split(AT_ONCE)]
-        return torch.cat(parts).numpy()
+            return torch.cat([self.books(r) for r in rows.split(AT_ONCE)]).cpu().numpy()
 
     def reader_vectors(self, history: np.ndarray, weights: np.ndarray) -> np.ndarray:
         """The vector of each reader, from `grbookrec.features.readers.describe`."""
         self.eval()
         rows = zip(
-            torch.from_numpy(history).split(AT_ONCE),
-            torch.from_numpy(weights).split(AT_ONCE),
+            torch.from_numpy(history).to(self.device).split(AT_ONCE),
+            torch.from_numpy(weights).to(self.device).split(AT_ONCE),
             strict=True,
         )
         with torch.no_grad():
-            return torch.cat([self.readers(*part) for part in rows]).numpy()
+            return torch.cat([self.readers(*part) for part in rows]).cpu().numpy()
 
 
 def batch_loss(
@@ -141,7 +149,7 @@ def batch_loss(
     `logq` corrects for popular books being drawn more often as wrong answers.
     """
     scores = readers @ books.T / temperature - logq
-    own = torch.arange(len(scores))
+    own = torch.arange(len(scores), device=scores.device)
     return F.cross_entropy(scores.masked_fill(known, -torch.inf), own)
 
 
@@ -149,7 +157,9 @@ def train_step(
     model: TwoTower, optimizer: torch.optim.Optimizer, batch: Batch, logq: Tensor
 ) -> float:
     model.train()
-    history, weights, targets, known = (torch.from_numpy(part) for part in batch)
+    history, weights, targets, known = (
+        torch.from_numpy(part).to(model.device) for part in batch
+    )
     targets = targets.long()
     loss = batch_loss(
         model.readers(history, weights),
@@ -164,43 +174,135 @@ def train_step(
     return loss.item()
 
 
-def train(
-    model: TwoTower,
-    examples: Examples,
-    *,
-    batch_size: int,
-    learning_rate: float,
-    epochs: int,
-    points: int,
-    rng: np.random.Generator,
-) -> Iterator[tuple[int, float]]:
-    """Train, and stop `points` times along the way, the last time at the end.
+class Fitting:
+    """The training of a model. It can be saved after an epoch, and continued."""
 
-    Gives the examples seen so far, and the average loss since the stop before.
-    """
-    # Batches of nearly the same size, at most `batch_size`.
-    per_epoch = -(-examples.per_epoch // batch_size)
-    steps = per_epoch * epochs
-    optimizer = model.optimizer(learning_rate)
-    warmup = max(1, min(1_000, steps // 10))
+    def __init__(
+        self,
+        model: TwoTower,
+        examples: Examples,
+        *,
+        batch_size: int,
+        learning_rate: float,
+        epochs: int,
+        rng: np.random.Generator,
+    ) -> None:
+        self.model, self.examples, self.rng = model, examples, rng
+        # Batches of nearly the same size, at most `batch_size`.
+        self.per_epoch = -(-examples.per_epoch // batch_size)
+        self.steps = steps = self.per_epoch * epochs
+        self.optimizer = model.optimizer(learning_rate)
+        warmup = max(1, min(1_000, steps // 10))
 
-    def speed(step: int) -> float:
-        """Speed up at first, then slow down along a cosine until it stops."""
-        return min((step + 1) / warmup, 0.5 * (1 + np.cos(np.pi * step / steps)))
+        def speed(step: int) -> float:
+            """Speed up at first, then slow down along a cosine until it stops."""
+            slowed = 0.5 * (1 + np.cos(np.pi * step / steps))
+            return float(min((step + 1) / warmup, slowed))
 
-    schedule = torch.optim.lr_scheduler.LambdaLR(optimizer, speed)
-    logq = torch.from_numpy(examples.logq)
-    stops = {round(steps * point / points) for point in range(1, points + 1)}
-    step, seen, losses = 0, 0, []
-    for _ in range(epochs):
-        for targets in np.array_split(examples.epoch(rng), per_epoch):
-            batch = examples.batch(targets, rng)
-            losses.append(train_step(model, optimizer, batch, logq))
-            schedule.step()
-            step, seen = step + 1, seen + len(targets)
-            if step in stops:
-                yield seen, float(np.mean(losses))
-                losses = []
+        self.schedule = torch.optim.lr_scheduler.LambdaLR(self.optimizer, speed)
+        self.logq = torch.from_numpy(examples.logq).to(model.device)
+        self.step, self.seen = 0, 0
+
+    def step_once(self, targets: np.ndarray) -> float:
+        batch = self.examples.batch(targets, self.rng)
+        loss = train_step(self.model, self.optimizer, batch, self.logq)
+        self.schedule.step()
+        self.step, self.seen = self.step + 1, self.seen + len(targets)
+        return loss
+
+    def points(self, count: int) -> Iterator[tuple[int, float]]:
+        """Train, and stop `count` times along the way, the last time at the end.
+
+        Gives the examples seen so far, and the average loss since the stop before.
+        """
+        stops = {round(self.steps * point / count) for point in range(1, count + 1)}
+        losses = []
+        while self.step < self.steps:
+            epoch = self.examples.epoch(self.rng)
+            for targets in np.array_split(epoch, self.per_epoch):
+                losses.append(self.step_once(targets))
+                if self.step in stops:
+                    yield self.seen, float(np.mean(losses))
+                    losses = []
+
+    def state(self) -> dict[str, Any]:
+        """Everything that is needed to go on as if nothing had happened."""
+        if self.step % self.per_epoch:
+            raise ValueError("A training can only be saved at the end of an epoch")
+        gpu = self.model.device.type == "cuda"
+        return {
+            "model": self.model.state_dict(),
+            "optimizer": self.optimizer.state_dict(),
+            "schedule": self.schedule.state_dict(),
+            "step": self.step,
+            "seen": self.seen,
+            "draws": self.rng.bit_generator.state,
+            "torch_draws": torch.get_rng_state(),
+            "gpu_draws": torch.cuda.get_rng_state() if gpu else None,
+        }
+
+    def restore(self, state: dict[str, Any]) -> None:
+        self.model.load_state_dict(state["model"])
+        self.optimizer.load_state_dict(state["optimizer"])
+        self.schedule.load_state_dict(state["schedule"])
+        self.step, self.seen = state["step"], state["seen"]
+        self.rng.bit_generator.state = state["draws"]
+        torch.set_rng_state(state["torch_draws"].cpu())
+        if state["gpu_draws"] is not None:
+            torch.cuda.set_rng_state(state["gpu_draws"].cpu())
+
+
+@dataclass(frozen=True)
+class Saved:
+    """A trained model that isn't tied to a catalog yet."""
+
+    params: Params
+    keys: BookKeys
+    is_target: np.ndarray
+    weights: dict[str, Tensor]
+
+    def model(self, works: np.ndarray, inputs: BookInputs) -> TwoTower:
+        """The model for the books `works`, whose `inputs` were made with `keys`.
+
+        A book that wasn't there in training gets the "unknown" vectors.
+        """
+        rows = places_in(self.keys.works, works)
+        # Row -1 is the last one, which stands for "unknown".
+        is_target = np.append(self.is_target, False)[rows]
+        model = TwoTower(inputs, is_target, self.params)
+        weights, kept = dict(self.weights), torch.from_numpy(np.append(rows, -1))
+        for name in ("identity.weight", "read.weight"):
+            weights[name] = weights[name][kept]
+        # The catalog may lack the last authors, and the model would be too small.
+        authors, size = weights["authors.weight"].shape
+        model.authors = nn.Embedding(authors, size)
+        model.load_state_dict(weights)
+        return model
+
+
+def save(model: TwoTower, keys: BookKeys, path: Path) -> None:
+    content = {
+        "params": model.params.model_dump(),
+        "weights": {name: value.cpu() for name, value in model.state_dict().items()},
+        "is_target": model.known.cpu(),
+        "tags": keys.tags.tolist(),
+        "genres": keys.genres.tolist(),
+    }
+    for name in ("works", "authors", "means", "spreads"):
+        content[name] = torch.from_numpy(getattr(keys, name))
+    torch.save(content, path)
+
+
+def open_saved(path: Path) -> Saved:
+    content = torch.load(path, map_location="cpu", weights_only=True)
+    arrays = {n: content[n].numpy() for n in ("works", "authors", "means", "spreads")}
+    names = {n: np.array(content[n], dtype=str) for n in ("tags", "genres")}
+    return Saved(
+        params=Params.model_validate(content["params"]),
+        keys=BookKeys(**arrays, **names),
+        is_target=content["is_target"].numpy(),
+        weights=content["weights"],
+    )
 
 
 def _layers(dropout: float, *sizes: int) -> nn.Sequential:

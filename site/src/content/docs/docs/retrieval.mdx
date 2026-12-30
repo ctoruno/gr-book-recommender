@@ -15,6 +15,8 @@ import als from "../../../data/results/als.json";
 import content from "../../../data/results/content.json";
 import popularity from "../../../data/results/popularity.json";
 import sample from "../../../data/two-tower-sample.json";
+import training from "../../../data/two-tower-training.json";
+import tuning from "../../../data/two-tower-tuning.json";
 
 export const percent = (value) => `${(value * 100).toFixed(0)}%`;
 export const count = (value) => value.toLocaleString("en-US");
@@ -42,6 +44,34 @@ export const steps = sample.points.map((point) => ({
   all: point.recall_at_200_all.toFixed(3),
   demo: point.recall_at_200_demo.toFixed(3),
 }));
+export const last = (row) => row.points[row.points.length - 1];
+export const recalls = (point) => ({
+  all: point.recall_at_200_all.toFixed(3),
+  demo: point.recall_at_200_demo.toFixed(3),
+  coverage: percent(point.coverage_at_200_all),
+});
+export const tried = tuning.trainings
+  .toSorted((a, b) => a.target_months - b.target_months || a.epochs - b.epochs)
+  .map((row) => ({ months: row.target_months, epochs: row.epochs, ...recalls(last(row)) }));
+export const rowOf = (months, epochs) =>
+  last(tuning.trainings.find((row) => row.target_months === months && row.epochs === epochs));
+export const [halfYear, fullYear] = [rowOf(6, 10), rowOf(12, 10)];
+export const onValidation = training.trainings.filter((row) => row.window === "validation");
+export const winner = onValidation.find((row) => row.tags_and_genres);
+export const withoutTags = onValidation.find((row) => !row.tags_and_genres);
+export const byEpoch = winner.points.map((point) => ({
+  epoch: point.epoch,
+  loss: point.loss.toFixed(2),
+  ...recalls(point),
+}));
+export const byTags = [winner, withoutTags].map((row) => ({
+  told: row.tags_and_genres ? "Everything" : "No tags or genres",
+  ...recalls(last(row)),
+}));
+export const dollars = [...tuning.trainings, ...training.trainings].reduce(
+  (sum, row) => sum + row.dollars,
+  0,
+);
 export const recallColumns = {
   recall_at_10: "Recall@10",
   recall_at_50: "Recall@50",
@@ -346,7 +376,7 @@ Which books should be on the exam? Our first answer was all of them, from every 
 
 The likely reason is the one we met with popularity. What people picked up in 2010 is a poor guide to what they will pick up next month. So the exam covers only the last {sample.settings.target_months} months. The histories still go back to the beginning, so a book you loved in 2009 can help to guess what you read last week.
 
-Don't take the number as settled. Our test period begins the day after those months end, which may flatter the short ones. And with few examples, a short period gets a more thorough look than a long one. We will compare it with a full year when we train on everything.
+Don't take the number as settled. Our test period begins the day after those months end, which may flatter the short ones. And with few examples, a short period gets a more thorough look than a long one. So when we trained on everything, we compared it with a full year. [The answer](#the-real-training) was less clear than we had expected.
 
 Two more rules keep the exam fair:
 
@@ -382,11 +412,82 @@ Training on everything takes a while, and a mistake in the plumbing would waste 
 
 The [loss](/docs/glossary/#contrastive-loss--infonce) says how badly the model tells the right book from the wrong ones in its batch, so it should fall. Recall should rise. If one moved without the other, we would suspect that the model was learning the exam and not the subject.
 
-Please read this as a rehearsal, not a result. The model has seen a fraction of the data, once. We scored it on {count(sample.scored)} readers, a tenth of the usual number, and there are no intervals. It shows that the parts work together. Whether this model beats the three simple ones is a question for the full training, on all the readers, by the same rules as the others.
+Please read this as a rehearsal, not a result. The model has seen a fraction of the data, once. We scored it on {count(sample.scored)} readers, a tenth of the usual number, and there are no intervals. It shows that the parts work together. Whether this model beats the three simple ones is a question for a model trained on everything, scored on all the readers, by the same rules as the others.
 
-There is also a caveat about what the model was allowed to know. This run used the tags, genres, titles and descriptions, and all four were collected in late 2017, after the moment we pretend to stand at. They may give away a little of the future, [as we explain here](/docs/data/). For the full training we will also show the scores without tags and genres, so that you can see how much depends on them.
+There is also a caveat about what the model was allowed to know. This run used the tags, genres, titles and descriptions, and all four were collected in late 2017, after the moment we pretend to stand at. They may give away a little of the future, [as we explain here](/docs/data/). Further down, you can see [how much depends on tags and genres](#does-it-lean-on-the-tags).
 
-One weakness is already visible. In the trial, the model suggested only a small part of the catalog to anyone, and almost never found the rare books, the very ones we hoped it would. More training may change that. We will look at it closely.
+One weakness was already visible. In the trial, the model suggested only a small part of the catalog to anyone, and almost never found the rare books, the very ones we hoped it would. We hoped that more training would change that.
+
+## The real training
+
+Now for all the readers. The rehearsal ran on a laptop, and so could this, but it would keep the laptop busy for hours. A neural network is mostly multiplications, a great many small ones that don't have to wait for each other. A graphics card, or GPU, is built to do exactly that. So we rented some by the second, and gave them back when we were done.
+
+We trained two groups of four models. The first four were an experiment: each used different settings, and we kept only their scores. The second four all use the settings that won, and those are the ones we keep. They differ in what they learn from: with or without tags and genres, and with the reads up to the end of October 2015 or up to the end of that year. All eight trainings together cost about {dollars.toFixed(0)} dollars.
+
+### How long to look back, and how long to train
+
+Two choices were still open. Should the exam cover the last six months, or a full year? And how long should the model practice? We count that in *epochs*. In one epoch, the model practices on up to 20 books of every reader, as we described above, and the next epoch draws them again. With a full year of targets, that makes {count(winner.points[0].examples)} examples per epoch, out of {count(winner.targets)} possible ones.
+
+We tried every combination, on the last two months of 2015. Before we started, we wrote down how we would choose: the best Recall@200 for everyone wins. It is worth doing that in advance. Once you have seen the numbers, you can always find a reason to like the one you were hoping for.
+
+<DataTable
+  caption="Four ways to train it, at the end of 2015. Both recall columns are Recall@200."
+  columns={[
+    { key: "months", label: "Months of targets" },
+    { key: "epochs", label: "Epochs" },
+    { key: "all", label: "Everyone" },
+    { key: "demo", label: "Simulated visitors" },
+    { key: "coverage", label: "Catalog suggested" },
+  ]}
+  rows={tried}
+/>
+
+The easy half first. Ten epochs beat five for everyone, whichever period we use. The last column moves even more: the longer the model trains, the more of the catalog it dares to suggest.
+
+The other half is uncomfortable. By our rule, a full year wins, with {fullYear.recall_at_200_all.toFixed(3)} against {halfYear.recall_at_200_all.toFixed(3)}. That is a very small lead, and with another roll of the dice it might disappear. For the simulated visitors, who resemble the people our app is for, six months is better: {halfYear.recall_at_200_demo.toFixed(3)} against {fullYear.recall_at_200_demo.toFixed(3)}. That gap is larger than the one that decided.
+
+So why not switch? Because we would be changing the rule after seeing the result, and a rule that bends when we dislike the answer isn't a rule. We keep the full year, and we tell you what it costs. There is also one argument for it that this test can't check. These two months come right after the exam period ends, while the model will have to work for a whole year, and only a full year of examples has seen every season.
+
+### Watching it learn
+
+Here is the winner, one epoch at a time:
+
+<DataTable
+  caption="The chosen model, epoch by epoch, at the end of 2015. Both recall columns are Recall@200."
+  columns={[
+    { key: "epoch", label: "Epoch" },
+    { key: "loss", label: "Loss" },
+    { key: "all", label: "Everyone" },
+    { key: "demo", label: "Simulated visitors" },
+    { key: "coverage", label: "Catalog suggested" },
+  ]}
+  rows={byEpoch}
+/>
+
+Most of the learning happens early. The first few epochs bring most of the recall, and the last few hardly any. That is partly our own doing: we let the model take [smaller and smaller steps](/docs/glossary/#learning-rate-warmup--cosine-decay), so that it settles down at the end. A curve that flattens doesn't prove that nothing more could be learned. It does tell us that this plan had run its course.
+
+By the end, {percent(last(winner).coverage_at_200_all)} of the catalog is suggested to at least one of the {count(training.scored)} people we measured. That is far less shy than in the rehearsal, but the rest of the catalog is still never suggested to any of them. Whether the model now also *finds* the rare books that people went on to read is a different question, and we will answer it when we compare all the models.
+
+### Does it lean on the tags?
+
+Remember the caveat, which applies to every number in this section: the model uses tags, genres, titles and descriptions collected in late 2017, so they may know a little about the future. We can't do without the descriptions, but we can take the tags and genres away and train again.
+
+<DataTable
+  caption="With and without tags and genres, at the end of 2015. Both recall columns are Recall@200."
+  columns={[
+    { key: "told", label: "What the model is told" },
+    { key: "all", label: "Everyone" },
+    { key: "demo", label: "Simulated visitors" },
+    { key: "coverage", label: "Catalog suggested" },
+  ]}
+  rows={byTags}
+/>
+
+Hardly anything changes. Either the tags add little to what the model learns from readers and descriptions, or it finds the same information elsewhere. In both cases, whatever the tags may give away about the future isn't what makes this model work. The caveat about titles and descriptions remains, because both versions use them.
+
+### What these numbers are not
+
+They are not the final score. We measured on {count(training.scored)} people, a tenth of the readers we usually score, without intervals, and on the same two months that we used to choose the settings. A model always looks a little too good on the data that picked it. So we also trained both versions once more, on everything up to the end of 2015, and we haven't scored those two yet. They will face the readers of 2016, next to popularity, ALS and content, by the same rules for all.
 
 ## Searching the map
 
