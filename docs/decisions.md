@@ -714,7 +714,7 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 ## D-102: The two-tower learns from the last 6 months
 
 - **Date:** 2026-12-28
-- **Status:** Accepted
+- **Status:** Superseded by D-109
 - **Decision:** Only reads of the last 6 months before the cutoff are training targets. Histories still reach back to the start. Feature 011 compares this with 12 months in a full training on `validation`.
 - **Rationale:** *TODO: add.* The user chose 6 months, with 12 as the alternative to compare. The reason given with the proposal: 6 months did best in a small trial on `validation`.
 
