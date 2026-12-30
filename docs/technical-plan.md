@@ -123,7 +123,7 @@ Each cutoff has its own catalog, k-core and book aggregates, all built only from
 
 - **Book tower:** frozen embedding of title and description (384), tags (64), first author (32), work ID with dropout (64), genres (10) and four numbers as of the cutoff, through an MLP to 128 dimensions. A setting leaves out tags and genres.
 - **User tower:** the last 50 catalog books, each a learned vector (64, with the same dropout) and its text reduced to 64, averaged with the rating weights of ALS, through an MLP to 128 dimensions. Recent books get no extra weight.
-- **Targets:** reads of the last 6 months before the cutoff with at least 3 earlier ones, without bulk imports, and at most 20 per reader in each epoch. 011 compares 6 months with 12. Histories go back to the start.
+- **Targets:** reads of the last 12 months before the cutoff with at least 3 earlier ones, without bulk imports, and at most 20 per reader in each epoch. On `validation`, 12 months did slightly better than 6 for everyone and worse for simulated visitors, so the full training uses 12 months and 10 epochs (011). Histories go back to the start.
 - **Training:** in-batch softmax with logQ from the real sampling distribution. About 40% of histories are cut to 3–10 books. Mask other known positives of the same user, not only repeated target books.
 - **Books that were never a target** use the "unknown" ID vector and rely on their content.
 - **Comparison:** popularity, ALS and content kNN, on the same users and catalog.
@@ -197,6 +197,9 @@ Checked on 2026-12-23:
 - The CPU-only PyTorch build is locked for Windows and Linux from PyTorch's own package index, and brings no CUDA packages (009).
 - `pipelines/embed.py` encodes the titles and descriptions of the 147,422 books in any window's catalog with `all-MiniLM-L6-v2` on the laptop in 55 minutes, with peak memory of 1.2 GB. The files take 260 MB. No GPU was needed. `pipelines/content.py` scores both windows and profiles in 11 minutes, with peak memory of 9.4 GB (009).
 - `pipelines/two_tower.py --sample` trains the two-tower on a quarter of the `validation` readers in about 2.5 minutes on the laptop, with peak memory under 9 GB. A full epoch would take about 5 minutes without a GPU. Reruns on several threads give identical numbers (010).
+- The GPU build of PyTorch from PyPI works in a Modal container, at the version locked for the laptop. Batches of 4,096 use 1.1 GB of GPU memory, and take 0.07 seconds on an A10 (011).
+- Modal had no L4 free for 17 minutes, so jobs accept an A10 too. An upload of 1.3 GB in one piece broke on the home connection. In parts of 64 MB it works (011).
+- `tune` trained four models on Modal in 15 minutes, for $0.84 at list prices. `full` trained the four models that later features use in 16 minutes, for $1.25. Each takes about 67 MB. Two trainings with the same settings and seed gave identical numbers on the GPU (011).
 - The series file has no position for each book. It can only be read from titles, for 56% of the books in a series (003).
 
 Still to verify:
@@ -205,8 +208,6 @@ Still to verify:
 |---|---|
 | **Verify:** the hook setting `onFailure` blocks a call when the guard itself fails. The guard and gitleaks run on Windows, and the installed Claude Code (2.1.357) is newer than the 2.1.295 it needs. | 001 |
 | **Verify:** Netlify's built-in skip rule builds the first deploy of a new branch. If it doesn't, always build when `CACHED_COMMIT_REF` equals `COMMIT_REF`. | 024 |
-| **Verify:** a CUDA build of PyTorch can be used for GPU runs, next to the CPU-only build that is locked for the laptop, CI and the API (009) | 011 |
-| **Verify:** batch size 4,096 fits on the chosen GPU | 011 |
 | **Verify:** 20M ranker rows as `float32` fit in memory for LightGBM and XGBoost | 015 |
 | **Verify:** the Open Library editions dump (12.7 GB) contains cover IDs for most of the catalog | 020 |
 | **Verify:** Modal memory snapshots work with PyTorch, FAISS and LightGBM loaded, and shorten cold starts | 022 |

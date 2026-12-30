@@ -21,3 +21,15 @@ short_share = 0.4
 batch_size = 4096
 learning_rate = 0.001
 epochs = 1
+
+[grid]
+# What the job `tune` tries on `validation`, in every combination. The winner goes in
+# a table called [full], by hand.
+target_months = [6, 12]
+epochs = [5, 10]
+
+[full]
+# The winner of `tune`: the best Recall@200 for everyone after the last epoch. The job
+# `full` uses these in the place of the two in [training].
+target_months = 12
+epochs = 10
