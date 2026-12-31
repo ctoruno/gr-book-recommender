@@ -469,7 +469,8 @@ def test_ac13_bad_input_changes_nothing(
     assert space.split() == 1
     assert "reads" in capsys.readouterr().out
     assert files(space.out) == done and space.report.read_bytes() == report
-    assert [path.name for path in space.interim.iterdir()] == ["clean", "split"]
+    names = sorted(path.name for path in space.interim.iterdir())
+    assert names == ["clean", "split"]
 
 
 def test_ac14_same_input_same_rows(busy: tuple[Workspace, Graph]) -> None:

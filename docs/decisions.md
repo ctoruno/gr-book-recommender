@@ -774,6 +774,41 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Decision:** The grid runs only with tags and genres. The models without them are trained with the winning settings, and get no search of their own.
 - **Rationale:** *TODO: add.* Proposed in the 011 spec and approved without comment.
 
+## D-111: The two-tower is the retriever that goes on
+
+- **Date:** 2026-12-30
+- **Status:** Accepted
+- **Decision:** The retriever that goes on is the one with the best Recall@200 for all scored readers in `validation`. The two-tower would have lost if ALS or content had been ahead with a paired interval that excludes zero, and then the improvement round of D-008 would have been the user's choice. It won, with 0.387 against 0.275 for ALS, so there is no such round. Window B is reported and didn't decide. Feature 031 may still replace the winner by its own rules.
+- **Rationale:** *TODO: add.* Proposed in the 012 spec and approved without comment. The reason given with the proposal: it is the same rule as for ALS (D-087) and the full training (D-109).
+
+## D-112: The two-tower with tags is the main one
+
+- **Date:** 2026-12-30
+- **Status:** Accepted
+- **Decision:** The version with tags and genres goes on. The version without them is reported next to it and isn't a candidate, although it does almost as well: 0.386 against 0.387 in `validation`.
+- **Rationale:** *TODO: add.* Proposed in the 012 spec and approved without comment. The reason given with the proposal: it is the version that was designed. Dropping tags would make the model simpler and remove one of the exceptions to the no-future-data rule, at a small loss.
+
+## D-113: The search index isn't saved
+
+- **Date:** 2026-12-30
+- **Status:** Accepted
+- **Decision:** The FAISS index is built from the saved book vectors each time a model is loaded. Feature 018 decides what goes in the bundle.
+- **Rationale:** *TODO: add.* Proposed in the 012 spec and approved without comment. The reason given with the proposal: building it takes about half a second.
+
+## D-114: Search asks for more than 200 books and drops the reader's own
+
+- **Date:** 2026-12-30
+- **Status:** Accepted
+- **Decision:** FAISS is asked for 200 books plus the size of the largest profile in the batch. Each reader's own books are then dropped, and the list is cut to 200. ALS and content keep their own search code.
+- **Rationale:** *TODO: add.* Proposed in the 012 spec and approved without comment. The reasons given with the proposal: letting FAISS skip the own books is exact too, but took two to three times as long for many readers, and the lists of the baselines are already exact.
+
+## D-115: The site shows the speed of the search on the laptop
+
+- **Date:** 2026-12-30
+- **Status:** Accepted
+- **Decision:** The site gives the median time to search for one visitor, as measured on the laptop. It is the one exported number that changes from run to run.
+- **Rationale:** *TODO: add.* Proposed in the 012 spec and approved without comment.
+
 ---
 
 ## Template

@@ -110,6 +110,7 @@ Each step is a script in `pipelines/`. Run them from the root of the repository,
 | `uv run python pipelines/two_tower.py --prepare` | Writes what the full training needs to `data/interim/two-tower/inputs/`. Takes about 3 minutes and writes 0.9 GB. |
 | `uv run modal run --detach pipelines/two_tower_modal.py --job tune` | **Costs money.** Trains the model on a rented GPU. See [Training on Modal](#training-on-modal). |
 | `uv run python pipelines/two_tower.py --fetch tune` | Gets the results of a job, records them in MLflow and writes them to the site. After the job `full`, it also saves the models in `data/interim/two-tower/models/`. |
+| `uv run python pipelines/retrieval.py` | Scores the trained two-tower, with and without tags, and compares it with the three baselines. Takes about 26 minutes. With `--measure`, it checks instead, in about a minute, that the search finds the same books as brute force, and how fast it is. |
 
 - `doctor` and the full training need a Modal token. Run `uv run modal setup` once to store one on your computer. The other steps don't use Modal.
 - The raw files take 88 GB in `data/raw/`, and the tables about 5 GB more.

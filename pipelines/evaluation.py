@@ -386,30 +386,37 @@ def score_model(
     names: Sequence[str],
     interim: Path,
     report: Path,
-    compare_with: str | None = None,
+    compare_with: str | Sequence[str] | None = None,
     around: Callable[[Results], AbstractContextManager[None]] | None = None,
 ) -> int:
     """Score a model on every window, and write its results. Return the exit code.
 
-    `compare_with` names a model that was scored before, to subtract from this one.
+    `compare_with` names a model that was scored before, to subtract from this one, or
+    several of them.
     `around` runs around the moment when the results replace the earlier ones, so that
     a model can change other files too. If any of it fails, the results don't change.
     """
     folder = interim / "results" / model
     new = folder.with_name(f"{model}.new")
+    others = [compare_with] if isinstance(compare_with, str) else compare_with or []
     shutil.rmtree(new, ignore_errors=True)
     try:
         refuse_window_c(names)
         new.mkdir(parents=True)
-        scored, compared = [], []
+        scored: list[dict[str, Any]] = []
+        compared: dict[str, list[dict[str, Any]]] = {other: [] for other in others}
         with connect(new) as db:
             for window in names:
                 open_window(db, window, interim)
                 scored.append(score_window(db, window, recommend, interim, new))
-                if compare_with:
-                    other = folder.with_name(compare_with)
-                    compared.append(compare_window(db, window, new, other))
+                for other, found in compared.items():
+                    earlier = folder.with_name(other)
+                    found.append(compare_window(db, window, new, earlier))
         shutil.rmtree(new / "spill", ignore_errors=True)
+        comparisons = [
+            {"model": other, "windows": found} for other, found in compared.items()
+        ]
+        one = isinstance(compare_with, str)
         results = Results.model_validate(
             {
                 "model": model,
@@ -422,9 +429,8 @@ def score_model(
                     "resamples": bootstrap.RESAMPLES,
                 },
                 "windows": scored,
-                "compared_with": {"model": compare_with, "windows": compared}
-                if compare_with
-                else None,
+                "compared_with": comparisons[0] if one else None,
+                "comparisons": comparisons if comparisons and not one else None,
             }
         )
         with around(results) if around else nullcontext(), swapped(folder, new):

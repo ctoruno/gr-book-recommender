@@ -1,0 +1,8 @@
+{
+  "window": "validation",
+  "books": 122356,
+  "readers": 20694,
+  "lists": 40852,
+  "same_books": 0.999976,
+  "median_milliseconds": 6.02
+}

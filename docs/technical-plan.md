@@ -126,7 +126,8 @@ Each cutoff has its own catalog, k-core and book aggregates, all built only from
 - **Targets:** reads of the last 12 months before the cutoff with at least 3 earlier ones, without bulk imports, and at most 20 per reader in each epoch. On `validation`, 12 months did slightly better than 6 for everyone and worse for simulated visitors, so the full training uses 12 months and 10 epochs (011). Histories go back to the start.
 - **Training:** in-batch softmax with logQ from the real sampling distribution. About 40% of histories are cut to 3–10 books. Mask other known positives of the same user, not only repeated target books.
 - **Books that were never a target** use the "unknown" ID vector and rely on their content.
-- **Comparison:** popularity, ALS and content kNN, on the same users and catalog.
+- **Search:** an exact FAISS index (`IndexFlatIP`), built in memory from the model. `grbookrec.models.search` asks for more than 200 books, drops the reader's own, and cuts to 200.
+- **Comparison:** popularity, ALS and content kNN, on the same users and catalog. The two-tower beat all three on `validation`, so it goes on to ranking, unless 031 replaces it (012).
 
 ### Ranking
 
@@ -200,6 +201,7 @@ Checked on 2026-12-23:
 - The GPU build of PyTorch from PyPI works in a Modal container, at the version locked for the laptop. Batches of 4,096 use 1.1 GB of GPU memory, and take 0.07 seconds on an A10 (011).
 - Modal had no L4 free for 17 minutes, so jobs accept an A10 too. An upload of 1.3 GB in one piece broke on the home connection. In parts of 64 MB it works (011).
 - `tune` trained four models on Modal in 15 minutes, for $0.84 at list prices. `full` trained the four models that later features use in 16 minutes, for $1.25. Each takes about 67 MB. Two trainings with the same settings and seed gave identical numbers on the GPU (011).
+- `pipelines/retrieval.py` scores both versions of the two-tower in both windows and profiles in 26 minutes on the laptop, with peak memory of 10.6 GB. FAISS and PyTorch work in one process on Windows. The search finds the same books as brute force, apart from ties within rounding, in about 3 ms for one visitor (012).
 - The series file has no position for each book. It can only be read from titles, for 56% of the books in a series (003).
 
 Still to verify:
