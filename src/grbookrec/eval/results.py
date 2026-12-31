@@ -154,3 +154,5 @@ class Results(Record):
     settings: dict[str, Any]
     windows: list[WindowResults]
     compared_with: Comparison | None = None
+    # Used instead when there is more than one.
+    comparisons: list[Comparison] | None = None

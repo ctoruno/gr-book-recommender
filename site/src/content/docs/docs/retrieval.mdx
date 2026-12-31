@@ -14,6 +14,9 @@ import evaluation from "../../../data/evaluation.json";
 import als from "../../../data/results/als.json";
 import content from "../../../data/results/content.json";
 import popularity from "../../../data/results/popularity.json";
+import withoutTagsResults from "../../../data/results/two-tower-without-tags.json";
+import twoTower from "../../../data/results/two-tower.json";
+import search from "../../../data/search.json";
 import sample from "../../../data/two-tower-sample.json";
 import training from "../../../data/two-tower-training.json";
 import tuning from "../../../data/two-tower-tuning.json";
@@ -24,7 +27,7 @@ export const scored = Object.fromEntries(evaluation.windows.map((row) => [row.wi
 export const rare = scored.B.popularity_groups[0];
 export const famous = scored.B.popularity_groups.at(-1);
 export const works = scored.B.popularity_groups.reduce((sum, row) => sum + row.works, 0);
-export const results = [popularity, als, content];
+export const results = [popularity, als, content, twoTower];
 export const year = popularity.windows.find((row) => row.window === "B");
 export const everyone = year.slices.find((row) => row.slice === "all");
 export const alsYear = als.windows.find((row) => row.window === "B");
@@ -72,6 +75,37 @@ export const dollars = [...tuning.trainings, ...training.trainings].reduce(
   (sum, row) => sum + row.dollars,
   0,
 );
+export const inYear = (results) => {
+  const { slices, popularity_groups } = results.windows.find((row) => row.window === "B");
+  const [everyone, , visitors] = slices;
+  return { everyone, visitors, rare: popularity_groups[0] };
+};
+export const [towerYear, popularYear, alsIn2016] = [twoTower, popularity, als].map(inYear);
+export const fourScores = [
+  ["Popularity", "Suggest what everyone has been reading lately. It ignores who you are.", popularity],
+  ["ALS", "Suggest what readers with similar habits have read. It knows nothing about the books.", als],
+  ["Content", "Suggest books that sound like yours. It doesn't know whether anyone liked them.", content],
+  ["Two-tower", "Combine both: who reads what, and what the books are about.", twoTower],
+].map(([method, idea, results]) => ({
+  method,
+  idea,
+  everyone: inYear(results).everyone.metrics.recall_at_200.value,
+  visitors: inYear(results).visitors.metrics.recall_at_200.value,
+}));
+export const towerBefore = twoTower.windows.find((row) => row.window === "validation");
+export const towerShort = twoTower.windows
+  .find((row) => row.window === "B")
+  .slices.find((row) => row.slice === "short_history");
+export const alsShort = alsYear.slices.find((row) => row.slice === "short_history");
+export const againstBaselines = twoTower.comparisons
+  .filter((row) => row.model !== "two-tower-without-tags")
+  .map(({ model, windows }) => ({
+    model: `Two-tower − ${{ popularity: "popularity", als: "ALS", content: "content" }[model]}`,
+    windows,
+  }));
+export const addedByTags = twoTower.comparisons
+  .filter((row) => row.model === "two-tower-without-tags")
+  .map(({ windows }) => ({ model: "With − without", windows }));
 export const recallColumns = {
   recall_at_10: "Recall@10",
   recall_at_50: "Recall@50",
@@ -138,7 +172,7 @@ The second is a small experiment. We take each reader with at least five books t
 
 Popularity needs almost no code: count what everyone read in the last three months, and suggest the top of the list. Why three? We tried three, six and twelve months and all of history on the last two months of 2015, and the shortest did best. Books have seasons. A baseline deserves that care, since beating a weak one proves nothing.
 
-The tables also hold the scores of the two models we meet further down, [ALS](#the-second-score-readers-with-habits-like-yours) and [content](#the-third-score-books-that-sound-alike). Look only at popularity for now.
+The tables also hold the scores of the three models we meet further down: [ALS](#the-second-score-readers-with-habits-like-yours), [content](#the-third-score-books-that-sound-alike) and [the two-tower](#the-fourth-score-the-two-tower). Look only at popularity for now. When you get to the others, remember that content uses titles and descriptions as they stood in late 2017, and the two-tower uses tags, genres, titles and descriptions from that time. They may give away [a little of the future](/docs/data/).
 
 <ResultsTable
   caption="Recall in 2016, with 95% intervals. Simulated visitors are the readers of whom we show the model only five to seven favorites."
@@ -320,7 +354,7 @@ If we stopped here, we would throw this model away. But we promised to look belo
   difference
 />
 
-In the first two rows, content wins. Among the rarest books it finds {(contentRare.recall_at_200.value * 100).toFixed(1)}% of the reading, where popularity finds nothing and ALS finds {(alsRare.recall_at_200.value * 100).toFixed(1)}%. In [the table further up](#where-popularity-fails) you can see all three side by side, and there is something curious about the content rows. The other two methods climb steeply from the rare books to the famous ones. Content goes the other way: it does best on the rare books and worst on the famous ones. It gives a bestseller no advantage over an unknown book, because nobody told it which is which.
+In the first two rows, content wins. Among the rarest books it finds {(contentRare.recall_at_200.value * 100).toFixed(1)}% of the reading, where popularity finds nothing and ALS finds {(alsRare.recall_at_200.value * 100).toFixed(1)}%. In [the table further up](#where-popularity-fails) you can see the methods side by side, and there is something curious about the content rows. The others climb steeply from the rare books to the famous ones. Content goes the other way: it does best on the rare books and worst on the famous ones. It gives a bestseller no advantage over an unknown book, because nobody told it which is which.
 
 So each method is blind where another one sees. ALS knows what people enjoy, and is helpless without readers. Content works for a book nobody has opened, and has no idea whether it is any good. {(contentRare.recall_at_200.value * 100).toFixed(1)}% is still a low number, and we shouldn't oversell it. But it is a signal that behavior alone doesn't have, and that is the reason to build a model that uses both.
 
@@ -466,7 +500,7 @@ Here is the winner, one epoch at a time:
 
 Most of the learning happens early. The first few epochs bring most of the recall, and the last few hardly any. That is partly our own doing: we let the model take [smaller and smaller steps](/docs/glossary/#learning-rate-warmup--cosine-decay), so that it settles down at the end. A curve that flattens doesn't prove that nothing more could be learned. It does tell us that this plan had run its course.
 
-By the end, {percent(last(winner).coverage_at_200_all)} of the catalog is suggested to at least one of the {count(training.scored)} people we measured. That is far less shy than in the rehearsal, but the rest of the catalog is still never suggested to any of them. Whether the model now also *finds* the rare books that people went on to read is a different question, and we will answer it when we compare all the models.
+By the end, {percent(last(winner).coverage_at_200_all)} of the catalog is suggested to at least one of the {count(training.scored)} people we measured. That is far less shy than in the rehearsal, but the rest of the catalog is still never suggested to any of them. Whether the model now also *finds* the rare books that people went on to read is a different question, and we [answer it below](#the-fourth-score-the-two-tower).
 
 ### Does it lean on the tags?
 
@@ -487,20 +521,102 @@ Hardly anything changes. Either the tags add little to what the model learns fro
 
 ### What these numbers are not
 
-They are not the final score. We measured on {count(training.scored)} people, a tenth of the readers we usually score, without intervals, and on the same two months that we used to choose the settings. A model always looks a little too good on the data that picked it. So we also trained both versions once more, on everything up to the end of 2015, and we haven't scored those two yet. They will face the readers of 2016, next to popularity, ALS and content, by the same rules for all.
+They are not the final score. We measured on {count(training.scored)} people, a tenth of the readers we usually score, without intervals, and on the same two months that we used to choose the settings. A model always looks a little too good on the data that picked it. So we also trained both versions once more, on everything up to the end of 2015, and those two have to face the readers of 2016, next to popularity, ALS and content, by the same rules for all. That comes next.
+
+## The fourth score: the two-tower
+
+This is the comparison we have been preparing since [the first score](#the-first-score). The same readers, the same books to predict and the same code as for the other three. We also settled beforehand what would happen next: the method with the best Recall@200 for everyone at the end of 2015 goes on to the next step, and 2016 is only for reporting.
+
+The two-tower wins in both periods. In 2016 it finds {percent(towerYear.everyone.metrics.recall_at_200.value)} of what our readers went on to read, where ALS finds {percent(alsIn2016.everyone.metrics.recall_at_200.value)} and popularity {percent(popularYear.everyone.metrics.recall_at_200.value)}. Here are all four methods in a nutshell:
+
+<DataTable
+  caption="The four methods, and the share of the reading in 2016 that was among their 200 suggestions (Recall@200)."
+  columns={[
+    { key: "method", label: "Method" },
+    { key: "idea", label: "Idea" },
+    { key: "everyone", label: "Everyone", format: "percent" },
+    { key: "visitors", label: "Simulated visitors", format: "percent" },
+  ]}
+  rows={fourScores}
+/>
+
+The full scores, with their intervals, are in [the tables further up](#the-first-score). And here is the comparison that counts, reader by reader:
+
+<ResultsTable
+  caption="The two-tower minus each simple method in 2016, with 95% intervals. Above zero, the two-tower is better."
+  results={againstBaselines}
+  window="B"
+  columns={{
+    recall_at_10: "Recall@10",
+    recall_at_200: "Recall@200",
+    ndcg_at_10: "NDCG@10",
+    mrr: "MRR",
+  }}
+  difference
+/>
+
+There is no row in which it loses. The last three are the ones we worried about. For the simulated visitors, who resemble the people our app is for, ALS couldn't beat a plain list of popular books. The two-tower does, with {percent(towerYear.visitors.metrics.recall_at_200.value)} against {percent(popularYear.visitors.metrics.recall_at_200.value)}. It is the only one of the four that practiced on short histories, which may well be the reason, but we haven't tested that on its own.
+
+### Does it find the rare books?
+
+<ResultsTable
+  caption="The two-tower minus each simple method in Recall@200 for 2016, by how many ratings a book had when the year began."
+  results={againstBaselines}
+  window="B"
+  by="popularity_groups"
+  columns={{ recall_at_200: "Recall@200" }}
+  difference
+/>
+
+We said that a model which improves only the bottom row has learned to be popular, and that we wanted ours to find something in the first. It does both. Among the rarest books it finds {(towerYear.rare.recall_at_200.value * 100).toFixed(1)}% of the reading. ALS finds {(alsRare.recall_at_200.value * 100).toFixed(1)}% there and content {(contentRare.recall_at_200.value * 100).toFixed(1)}%, so it does better than the two added together. And it doesn't pay for that with the famous books, where it beats even popularity.
+
+### What the tags are worth
+
+One caveat has followed us all along. The two-tower uses tags, genres, titles and descriptions as they stood in late 2017, so it may know a little about the future it is asked to predict. For tags and genres we can check, with the model that was trained without them:
+
+<ResultsTable
+  caption="The two-tower with and without tags and genres in 2016, with 95% intervals."
+  results={[twoTower, withoutTagsResults]}
+  window="B"
+  columns={{ recall_at_10: "Recall@10", recall_at_200: "Recall@200", ndcg_at_10: "NDCG@10" }}
+/>
+
+<ResultsTable
+  caption="What tags and genres add in 2016, reader by reader. Above zero, the model with tags is better."
+  results={addedByTags}
+  window="B"
+  columns={{
+    recall_at_10: "Recall@10",
+    recall_at_200: "Recall@200",
+    ndcg_at_10: "NDCG@10",
+    mrr: "MRR",
+  }}
+  difference
+/>
+
+For everyone, the model with tags is ahead in Recall@200, by so little that it makes no practical difference. For the simulated visitors, we can't tell the two apart. Remember also that the interval covers the luck of which readers we met, not the luck of training. We trained each version once, and a second try with other random numbers might move the score by as much. Either way, the victory over the simple methods doesn't depend on the tags. We can't run the same check on titles and descriptions, because both versions need them.
+
+### Where it is still weak
+
+A win over simple methods is not the same as being good, so here is what we would want to know if someone else showed us these tables.
+
+- **It misses more than it finds.** {percent(1 - towerYear.everyone.metrics.recall_at_200.value)} of what our readers read in 2016 wasn't among their 200. No later step can bring those books back.
+- **The rare books are still hard.** At the end of 2015 it found {(towerBefore.popularity_groups[0].recall_at_200.value * 100).toFixed(1)}% of that reading, and over the whole of 2016 only {(towerYear.rare.recall_at_200.value * 100).toFixed(1)}%. A model that stopped learning on the first of January may simply grow stale, but a year of reading is also harder to cover with 200 places than two months are.
+- **It is careful with people it hardly knows.** For readers with three to seven books, it suggests {percent(towerShort.coverage_at_200)} of the catalog to somebody, less than the {percent(alsShort.coverage_at_200)} of ALS. It is right more often, with less variety.
+- **We don't know how much of the win belongs to the network.** The two-tower learned to guess the reading of the last twelve months, while ALS learned from all years alike. We saw twice that recent reading is the better guide. An ALS that favors it might close part of the gap, and we haven't tried.
+
+By the rule we set, the two-tower goes on. One idea remains before we build on it. It still squeezes every reader into a single point, also the one who loves both space opera and military history. We will try [several points per reader](/docs/glossary/#multi-interest-models-mind-comirec), and compare the two under the same conditions.
 
 ## Searching the map
 
-With 200 candidates to find, we need the nearest books to a point. Large companies use approximate search, which is faster and sometimes misses. We expect a catalog small enough to compare against every single book in milliseconds, so we will use [exact search](/docs/glossary/#faiss-flat-ivf-pq) and have one less thing to tune.
+With 200 candidates to find, we need the nearest books to a point. Large companies use approximate search, which is faster and sometimes misses. We don't need to. Our catalog is small enough to compare the point with every single book, which is called [exact search](/docs/glossary/#faiss-flat-ivf-pq), and leaves us one less thing to tune. With {count(search.books)} books, it takes about {search.median_milliseconds.toFixed(1)} milliseconds for one visitor on a laptop.
 
 A small detail matters here. We remove the books a reader already knows *before* taking the top 200. If we did it afterwards, the list would fill up with books they have read, and little would be left.
 
-## How we will know if it works
+## What the next step inherits
 
-The main question is simple: of the books a reader went on to read, how many are in our 200? That is [Recall@200](/docs/glossary/#recallk), and it is the ceiling for everything that follows.
+The question of this page was simple: of the books a reader went on to read, how many are in our 200? That is [Recall@200](/docs/glossary/#recallk), and it is the ceiling for everything that follows.
 
-We will compare against the full catalog. Many papers save time by ranking the right book among a hundred random ones, but that shortcut can reverse the order of two models ([Krichene & Rendle 2020](/docs/references/)).
+We always compared against the full catalog. Many papers save time by ranking the right book among a hundred random ones, but that shortcut can reverse the order of two models ([Krichene & Rendle 2020](/docs/references/)).
 
-We will also look at the groups that an average hides: rarely read books, and above all readers with only a few books, since they resemble our visitors. And if the two-tower model loses to a simple method, it gets one more round of improvement with a time limit. After that, we use whichever did best on validation data.
-
-Whatever wins, it hands us 200 plausible books in a rough order. Making that order good is the job of [ranking](/docs/ranking/).
+The two-tower hands us 200 plausible books in a rough order. Making that order good is the job of [ranking](/docs/ranking/).
