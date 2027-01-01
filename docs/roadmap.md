@@ -33,7 +33,7 @@ Statuses: `done`, `next`, `planned`, `blocked`. Exactly one feature is `next`. E
 | 010 | two-tower-model | done | Book tower, user tower, loss, logQ, data loader, and training on a small laptop sample | Outputs have unit length; loss matches a hand-computed batch; logQ matches the simulated sampling rate; no history item is dated on or after its target; the model overfits a tiny batch |
 | 011 | two-tower-training | done | One full training run on a Modal GPU, with a checkpoint, a metrics log file and a script that imports it into MLflow | A short run resumes from its checkpoint; an imported log matches the metrics in the file; the run manifest records seed, data version, code version and cost; the full run is approved first `[manual]` |
 | 012 | retrieval-evaluation | done | FAISS index, comparison with all baselines, slices, results with and without tags | Search returns the same top 200 as brute force; history books never appear in the results; the exported metrics include every baseline and slice |
-| 031 | multi-interest-tower | next | A user tower that gives each reader several points, trained and compared with the simple one under the same conditions | With one point per reader, search matches the ordinary top 200; merged results have no duplicates or history books; the choice between the two never uses window C; the report includes both, whichever wins |
+| 031 | multi-interest-tower | done | A user tower that gives each reader several points, trained and compared with the simple one under the same conditions | With one point per reader, search matches the ordinary top 200; merged results have no duplicates or history books; the choice between the two never uses window C; the report includes both, whichever wins |
 
 031 runs after 012 and before 013. It was added later, so its number is out of order.
 
@@ -41,7 +41,7 @@ Statuses: `done`, `next`, `planned`, `blocked`. Exactly one feature is `next`. E
 
 | # | Feature | Status | Delivers | Proven by |
 |---|---|---|---|---|
-| 013 | ranker-dataset | planned | Window B candidates and graded labels from the frozen two-tower, with truncated histories | Labels match a hand-made example; no candidate is in the user's history; the share of short histories matches the config |
+| 013 | ranker-dataset | next | Window B candidates and graded labels from the frozen two-tower, with truncated histories | Labels match a hand-made example; no candidate is in the user's history; the share of short histories matches the config |
 | 014 | ranker-features | planned | Point-in-time feature code in `grbookrec.features` | Changing data after the cutoff leaves features unchanged; training and serving paths give identical values for the same example; every feature works for a visitor with 5 books |
 | 015 | lightgbm-ranker | planned | LightGBM LambdaRank, tuned on a held-out slice of window B, and the "sort by two-tower score" floor | Training is reproducible with a fixed seed; no user is in both the training and tuning slices; a saved model reloads with identical scores |
 | 016 | reranking | planned | Exclusions, genre filter before retrieval, MMR, series and author caps, explanations | No input book or other edition appears; caps hold; a narrow genre still gives 10 books when the catalog has them; each explanation names one of the input books |

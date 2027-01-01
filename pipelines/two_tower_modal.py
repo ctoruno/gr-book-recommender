@@ -1,8 +1,9 @@
 """Train the two-tower on a Modal GPU. This costs money.
 
 Run with `uv run modal run --detach pipelines/two_tower_modal.py --job short`, after
-`pipelines/two_tower.py --prepare`. The jobs are `short`, `tune` and `full`. Starting a
-job again continues it. Get the results with `pipelines/two_tower.py --fetch`.
+`pipelines/two_tower.py --prepare`. The jobs are `short`, `tune`, `full`, `points-tune`
+and `points-full`. Starting a job again continues it. Get the results with
+`pipelines/two_tower.py --fetch`.
 """
 
 import subprocess

@@ -809,6 +809,41 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Decision:** The site gives the median time to search for one visitor, as measured on the laptop. It is the one exported number that changes from run to run.
 - **Rationale:** *TODO: add.* Proposed in the 012 spec and approved without comment.
 
+## D-116: Several points replace the simple tower only for a real gain
+
+- **Date:** 2026-12-31
+- **Status:** Accepted
+- **Decision:** The model with several points per reader replaces the simple two-tower only if, on all scored readers of `validation` and with tags, its Recall@200 is at least 0.005 higher for everyone, the paired interval of that difference excludes zero, and the one for simulated visitors isn't entirely below zero. Window B is reported and doesn't decide.
+- **Rationale:** The user chose the recommended rule, before the training. The reason given with the proposal: it asks for a real gain for everyone and no loss for visitors, and an interval alone isn't enough, because two seeds of the same model once differed by 0.003.
+
+## D-117: The two-tower with eight points per reader goes on
+
+- **Date:** 2026-12-31
+- **Status:** Accepted
+- **Decision:** By the rule of D-116, the two-tower with 8 points per reader is the retriever that 013 builds on, in the place of the simple one of D-111. In `validation` it gains 0.022 for everyone and 0.003 for simulated visitors. In window B it gains 0.012 and 0.002, and the order of the list gets slightly worse for simulated visitors.
+- **Rationale:** It follows from D-116.
+
+## D-118: Eight points, from a grid of 1, 2, 4 and 8
+
+- **Date:** 2026-12-31
+- **Status:** Accepted
+- **Decision:** The number of points is the one with the best Recall@200 for everyone on a tenth of the `validation` readers: 0.411 with 8, against 0.402, 0.396 and 0.389 with 4, 2 and 1. All other settings are those of the simple tower. 8 was the largest number tried and the score was still rising, but the grid isn't extended. There was one seed.
+- **Rationale:** *TODO: add.* The grid and the rule were proposed in the 031 spec and approved without comment. The reason given with the proposal: it is the same rule as in D-109.
+
+## D-119: A book is scored by the reader's closest point, in training too
+
+- **Date:** 2026-12-31
+- **Status:** Accepted
+- **Decision:** Training and search both score a book by the closest of the reader's points. ComiRec picks the point closest to the right answer first when it trains, and that isn't done here.
+- **Rationale:** *TODO: add.* Proposed in the 031 spec and approved without comment. The reason given with the proposal: training as in ComiRec did worse in a small trial, 0.273 against 0.288.
+
+## D-120: The gain is also reported by breadth of taste
+
+- **Date:** 2026-12-31
+- **Status:** Accepted
+- **Decision:** Readers are split in thirds by how alike the descriptions of their last 50 books are, and the gain is reported for each. It doesn't decide anything. The thirds gained about the same, so the reason for trying several points isn't confirmed, and the site says so.
+- **Rationale:** *TODO: add.* Proposed in the 031 spec and approved without comment. The reason given with the proposal: it tests the reason for the feature.
+
 ---
 
 ## Template

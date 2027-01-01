@@ -123,11 +123,12 @@ Each cutoff has its own catalog, k-core and book aggregates, all built only from
 
 - **Book tower:** frozen embedding of title and description (384), tags (64), first author (32), work ID with dropout (64), genres (10) and four numbers as of the cutoff, through an MLP to 128 dimensions. A setting leaves out tags and genres.
 - **User tower:** the last 50 catalog books, each a learned vector (64, with the same dropout) and its text reduced to 64, averaged with the rating weights of ALS, through an MLP to 128 dimensions. Recent books get no extra weight.
+- **Several points per reader:** a small attention network gives each history book a share in each of 8 points, starting from the same rating weights. Each point goes through the same MLP. A book's score is that of the closest point, in training and in search. The `points` setting of the model turns this on (031).
 - **Targets:** reads of the last 12 months before the cutoff with at least 3 earlier ones, without bulk imports, and at most 20 per reader in each epoch. On `validation`, 12 months did slightly better than 6 for everyone and worse for simulated visitors, so the full training uses 12 months and 10 epochs (011). Histories go back to the start.
 - **Training:** in-batch softmax with logQ from the real sampling distribution. About 40% of histories are cut to 3–10 books. Mask other known positives of the same user, not only repeated target books.
 - **Books that were never a target** use the "unknown" ID vector and rely on their content.
-- **Search:** an exact FAISS index (`IndexFlatIP`), built in memory from the model. `grbookrec.models.search` asks for more than 200 books, drops the reader's own, and cuts to 200.
-- **Comparison:** popularity, ALS and content kNN, on the same users and catalog. The two-tower beat all three on `validation`, so it goes on to ranking, unless 031 replaces it (012).
+- **Search:** an exact FAISS index (`IndexFlatIP`), built in memory from the model. `grbookrec.models.search` asks for more than 200 books, drops the reader's own, and cuts to 200. With several points it searches from each one, merges the lists and keeps each book's best score, which is still exact.
+- **Comparison:** popularity, ALS and content kNN, on the same users and catalog. The two-tower beat all three on `validation`, so it went on (012). With 8 points per reader it finds more for everyone on `validation` and doesn't lose for simulated visitors, so by the rule of 031 that version goes on to ranking. In window B the gain is about half as large, and for simulated visitors it is negligible in Recall@200 and slightly negative in NDCG@10 and MRR (031).
 
 ### Ranking
 
@@ -202,6 +203,7 @@ Checked on 2026-12-23:
 - Modal had no L4 free for 17 minutes, so jobs accept an A10 too. An upload of 1.3 GB in one piece broke on the home connection. In parts of 64 MB it works (011).
 - `tune` trained four models on Modal in 15 minutes, for $0.84 at list prices. `full` trained the four models that later features use in 16 minutes, for $1.25. Each takes about 67 MB. Two trainings with the same settings and seed gave identical numbers on the GPU (011).
 - `pipelines/retrieval.py` scores both versions of the two-tower in both windows and profiles in 26 minutes on the laptop, with peak memory of 10.6 GB. FAISS and PyTorch work in one process on Windows. The search finds the same books as brute force, apart from ties within rounding, in about 3 ms for one visitor (012).
+- On Modal, `points-tune` and `points-full` trained eight models with several points per reader for $3.22 at list prices, each training in 15 to 21 minutes. With 8 points, a batch uses 2.9 GB of GPU memory. `pipelines/retrieval.py --multi-interest` scores both versions in 109 minutes on the laptop, with peak memory of 11.3 GB. The search finds the same books as brute force, apart from ties within rounding, in about 4 ms for one visitor (031).
 - The series file has no position for each book. It can only be read from titles, for 56% of the books in a series (003).
 
 Still to verify:

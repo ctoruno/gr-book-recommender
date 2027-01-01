@@ -1,6 +1,7 @@
 """Exact search: the books closest to each reader, among all those they haven't read.
 
-Books are numbered in the order of their vectors.
+Books are numbered in the order of their vectors. A reader is one point, or several, and
+then the closest one counts.
 """
 
 from typing import Any
@@ -25,8 +26,10 @@ class Search:
     ) -> tuple[Array, Array, Array]:
         """The best books outside each reader's `own`, as rows, columns and ranks.
 
+        `readers` has a row per reader, or a table of points per reader.
         Books whose scores differ only by rounding can come in any order.
         """
+        points = readers if readers.ndim == 3 else readers[:, None]
         sizes = np.diff(own.indptr)
         # Readers with about as many books go together, because the search has to go
         # as deep as the longest profile needs.
@@ -35,9 +38,17 @@ class Search:
         for start in range(0, len(order), AT_ONCE):
             batch = order[start : start + AT_ONCE]
             deepest = min(depth + int(sizes[batch].max()), self.index.ntotal)
-            _, found = self.index.search(readers[batch], deepest)
+            # As deep for each point, because all the best books may be close to one.
+            flat = points[batch].reshape(-1, points.shape[2])
+            scores, found = self.index.search(flat, deepest)
+            found = found.reshape(len(batch), -1)
             known = own[batch].toarray() > 0
-            kept = ~np.take_along_axis(known, found, axis=1)
+            kept = np.ones(found.shape, dtype=bool)
+            if points.shape[1] > 1:
+                best = np.argsort(-scores.reshape(found.shape), axis=1, kind="stable")
+                found = np.take_along_axis(found, best, axis=1)
+                kept = _first_times(found)
+            kept &= ~np.take_along_axis(known, found, axis=1)
             ranks = kept.cumsum(axis=1)
             rows, places = np.nonzero(kept & (ranks <= depth))
             parts.append((batch[rows], found[rows, places], ranks[rows, places]))
@@ -47,3 +58,14 @@ class Search:
             for column in zip(*parts, strict=True)
         )
         return rows, columns, ranks
+
+
+def _first_times(rows: Array) -> Array:
+    """Whether each value is there for the first time in its row."""
+    order = np.argsort(rows, axis=1, kind="stable")
+    values = np.take_along_axis(rows, order, axis=1)
+    first = np.ones(rows.shape, dtype=bool)
+    first[:, 1:] = values[:, 1:] != values[:, :-1]
+    found = np.empty_like(first)
+    np.put_along_axis(found, order, first, axis=1)
+    return found

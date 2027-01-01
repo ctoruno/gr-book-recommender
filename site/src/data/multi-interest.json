@@ -1,0 +1,93 @@
+{
+  "points": 8,
+  "least_gain": 0.005,
+  "chosen": "multi-interest",
+  "search": {
+    "window": "validation",
+    "books": 122356,
+    "readers": 20694,
+    "lists": 40852,
+    "same_books": 0.99978,
+    "median_milliseconds": 4.11
+  },
+  "tastes": [
+    {
+      "window": "validation",
+      "left_out": 133,
+      "thirds": [
+        {
+          "breadth": "broad",
+          "readers": 68963,
+          "alike": 0.187805,
+          "recall_at_200": 0.354801,
+          "gain": {
+            "value": 0.021491,
+            "low": 0.020042,
+            "high": 0.023034
+          }
+        },
+        {
+          "breadth": "middle",
+          "readers": 68962,
+          "alike": 0.223999,
+          "recall_at_200": 0.399934,
+          "gain": {
+            "value": 0.023235,
+            "low": 0.021727,
+            "high": 0.024678
+          }
+        },
+        {
+          "breadth": "narrow",
+          "readers": 68962,
+          "alike": 0.279527,
+          "recall_at_200": 0.407795,
+          "gain": {
+            "value": 0.022776,
+            "low": 0.021234,
+            "high": 0.024162
+          }
+        }
+      ]
+    },
+    {
+      "window": "B",
+      "left_out": 446,
+      "thirds": [
+        {
+          "breadth": "broad",
+          "readers": 114250,
+          "alike": 0.185786,
+          "recall_at_200": 0.329998,
+          "gain": {
+            "value": 0.012146,
+            "low": 0.011305,
+            "high": 0.012983
+          }
+        },
+        {
+          "breadth": "middle",
+          "readers": 114249,
+          "alike": 0.222052,
+          "recall_at_200": 0.360939,
+          "gain": {
+            "value": 0.011277,
+            "low": 0.010429,
+            "high": 0.012124
+          }
+        },
+        {
+          "breadth": "narrow",
+          "readers": 114249,
+          "alike": 0.279665,
+          "recall_at_200": 0.359082,
+          "gain": {
+            "value": 0.012121,
+            "low": 0.011308,
+            "high": 0.012997
+          }
+        }
+      ]
+    }
+  ]
+}

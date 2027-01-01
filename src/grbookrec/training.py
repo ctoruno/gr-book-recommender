@@ -21,7 +21,9 @@ from grbookrec.eval.results import Count, Record, Share, WindowName
 from grbookrec.features.books import BookInputs, BookKeys
 from grbookrec.models.two_tower import Fitting, Params, TwoTower, save
 
-JobName = Literal["short", "tune", "full"]
+JobName = Literal["short", "tune", "full", "points-tune", "points-full"]
+# The jobs whose models later steps use. The others only measure.
+KEEPING = {"full", "points-full"}
 Score = Callable[[TwoTower], dict[str, float]]
 DIGITS = 6
 
@@ -125,6 +127,8 @@ class TrainingPoint(Record):
 class TrainingRecord(Record):
     window: WindowName
     tags_and_genres: bool
+    # Only for a model that gives each reader several points.
+    points_per_reader: Count | None = None
     target_months: Count
     epochs: Count
     readers: Count
@@ -146,7 +150,7 @@ class TrainingRecord(Record):
 class Trainings(Record):
     """The file that the site reads. `settings` are the ones all trainings share."""
 
-    job: Literal["tune", "full"]
+    job: Literal["tune", "full", "points-tune", "points-full"]
     split_manifest_sha256: str
     embeddings_sha256: str
     code_sha256: str
@@ -281,7 +285,7 @@ def run(
 
     names = ["log.jsonl"]
     _write_log(folder / "log.jsonl", steps)
-    if job.name == "full":
+    if job.name in KEEPING:
         save(model, keys, folder / "model.pt")
         names.append("model.pt")
     seconds = spent()

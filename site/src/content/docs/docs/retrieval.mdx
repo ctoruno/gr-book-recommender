@@ -3,16 +3,21 @@ title: Retrieval
 description: Finding 200 plausible books in a very large catalog, quickly.
 sidebar:
   badge:
-    text: In progress
-    variant: caution
+    text: Done
+    variant: success
 ---
 
 import DataTable from "../../../components/DataTable.astro";
 import ResultsTable from "../../../components/ResultsTable.astro";
 import embeddings from "../../../data/embeddings.json";
 import evaluation from "../../../data/evaluation.json";
+import multi from "../../../data/multi-interest.json";
+import pointsTraining from "../../../data/multi-interest-training.json";
+import pointsTuning from "../../../data/multi-interest-tuning.json";
 import als from "../../../data/results/als.json";
 import content from "../../../data/results/content.json";
+import severalWithoutTags from "../../../data/results/multi-interest-without-tags.json";
+import several from "../../../data/results/multi-interest.json";
 import popularity from "../../../data/results/popularity.json";
 import withoutTagsResults from "../../../data/results/two-tower-without-tags.json";
 import twoTower from "../../../data/results/two-tower.json";
@@ -112,6 +117,37 @@ export const recallColumns = {
   recall_at_100: "Recall@100",
   recall_at_200: "Recall@200",
 };
+export const signed = (value) =>
+  (Math.abs(value) < 0.0005 ? "" : value > 0 ? "+" : "−") + Math.abs(value).toFixed(3);
+export const byPoints = [
+  { points: "1, a plain average", ...recalls(last(winner)) },
+  ...pointsTuning.trainings
+    .toSorted((a, b) => a.points_per_reader - b.points_per_reader)
+    .map((row) => ({ points: String(row.points_per_reader), ...recalls(last(row)) })),
+];
+export const pointsDollars = [...pointsTuning.trainings, ...pointsTraining.trainings].reduce(
+  (sum, row) => sum + row.dollars,
+  0,
+);
+export const overOne = several.comparisons
+  .filter((row) => row.model === "two-tower")
+  .map(({ windows }) => ({ model: "Several − one", windows }));
+export const gained = Object.fromEntries(
+  overOne[0].windows.map(({ window, slices }) => [
+    window,
+    Object.fromEntries(slices.map((row) => [row.slice, row])),
+  ]),
+);
+export const severalYear = inYear(several);
+export const tastes = multi.tastes
+  .find((row) => row.window === "B")
+  .thirds.map(({ breadth, readers, alike, recall_at_200, gain }) => ({
+    breadth,
+    readers,
+    alike: alike.toFixed(2),
+    one: recall_at_200.toFixed(3),
+    gain: `${signed(gain.value)} (${signed(gain.low)} to ${signed(gain.high)})`,
+  }));
 
 A visitor has named five books. Somewhere in the catalog are the ones they would love next. In this step we don't need to know which is best. We need a list of 200 that contains the good ones, and we need it in milliseconds.
 
@@ -396,7 +432,7 @@ All of this goes through a [multi-layer perceptron](/docs/glossary/#mlp-multi-la
 
 The classic method learns a separate set of numbers for every user. It works well for people who were there during training. None of our visitors were.
 
-So the user tower never sees a user's identity, only a list of books: the last 50 at most, averaged, with more weight on the well-loved ones. Averaging is crude. It forgets the order, and a reader who loves both space opera and military history may land somewhere in between. More elaborate networks handle these problems, at a higher price in computation and tuning. [SASRec](/docs/glossary/#sasrec), for example, reads the history in order, so it can notice that someone has just finished the first two books of a trilogy. [Multi-interest models](/docs/glossary/#multi-interest-models-mind-comirec) give each reader several points on the map instead of one, so our reader could have one among the space operas and another among the military histories. We start with the version that is simple and works for strangers.
+So the user tower never sees a user's identity, only a list of books: the last 50 at most, averaged, with more weight on the well-loved ones. Averaging is crude. It forgets the order, and a reader who loves both space opera and military history may land somewhere in between. More elaborate networks handle these problems, at a higher price in computation and tuning. [SASRec](/docs/glossary/#sasrec), for example, reads the history in order, so it can notice that someone has just finished the first two books of a trilogy. [Multi-interest models](/docs/glossary/#multi-interest-models-mind-comirec) give each reader several points on the map instead of one, so our reader could have one among the space operas and another among the military histories. We start with the version that is simple and works for strangers, and try several points [further down](#the-fifth-score-several-points-per-reader).
 
 One gap remains. The people in our data have often read dozens or hundreds of books, and a visitor gives us five to seven. A model that has only seen long histories would be lost. So for {percent(sample.settings.short_share)} of the training examples, we [cut the history down](/docs/glossary/#history-truncation-augmentation) to between three and ten books, and the model practices on the situation it is going to face.
 
@@ -605,11 +641,140 @@ A win over simple methods is not the same as being good, so here is what we woul
 - **It is careful with people it hardly knows.** For readers with three to seven books, it suggests {percent(towerShort.coverage_at_200)} of the catalog to somebody, less than the {percent(alsShort.coverage_at_200)} of ALS. It is right more often, with less variety.
 - **We don't know how much of the win belongs to the network.** The two-tower learned to guess the reading of the last twelve months, while ALS learned from all years alike. We saw twice that recent reading is the better guide. An ALS that favors it might close part of the gap, and we haven't tried.
 
-By the rule we set, the two-tower goes on. One idea remains before we build on it. It still squeezes every reader into a single point, also the one who loves both space opera and military history. We will try [several points per reader](/docs/glossary/#multi-interest-models-mind-comirec), and compare the two under the same conditions.
+By the rule we set, the two-tower goes on. One idea remains before we build on it. It still squeezes every reader into a single point, also the one who loves both space opera and military history. So we try several points per reader, and compare the two under the same conditions.
+
+## The fifth score: several points per reader
+
+Think of that reader again. The average of a spaceship and a cavalry charge is a place on the map where neither of them lives. What if we gave the reader more than one point? Models that do this are called [multi-interest models](/docs/glossary/#multi-interest-models-mind-comirec), and ours borrows from one named ComiRec ([Cen et al. 2020](/docs/references/)).
+
+The books stay where they are, and only the reader changes. A small extra network looks at each book in the history and decides how much it should count for each point. This is called *attention*. For one point it may listen mostly to the space operas, for another to the military histories. Nobody tells it what the points should stand for. Each point is still an average, but now every point has its own idea of which books matter.
+
+A book then needs a score, and it has several distances to choose from. We take the closest point. If a novel is right next to your space operas, it shouldn't matter that it is far from everything else you like.
+
+### Writing down the rule
+
+A more complicated model has to earn its place, just as the bigger sentence model had to. So before training, we wrote down what it would take. On the last two months of 2015, the new model had to find at least {multi.least_gain} more of what everyone read, counted in Recall@200, and the interval had to stay above zero. It also must not be clearly worse for the simulated visitors. If any of that failed, we would keep the single point.
+
+Why ask for {multi.least_gain}, when an interval above zero already means something? Because the interval knows only about the luck of which readers we met. In a small trial, we trained the same simple model twice with different random numbers, and once the two differed by about half that much. A smaller gain could have been that kind of luck.
+
+### How many points?
+
+We trained four versions, with everything else as it was, and measured them on the same tenth of the readers as before.
+
+<DataTable
+  caption="How many points each reader gets, at the end of 2015. The first row is the two-tower we already had. Both recall columns are Recall@200."
+  columns={[
+    { key: "points", label: "Points" },
+    { key: "all", label: "Everyone" },
+    { key: "demo", label: "Simulated visitors" },
+    { key: "coverage", label: "Catalog suggested" },
+  ]}
+  rows={byPoints}
+/>
+
+The first two rows are the control. Both have one point, but the second one uses attention. That alone gains nothing, so what follows comes from having more points, not from a cleverer average.
+
+And for everyone, more points are better every time. The winner has {multi.points}, which was also the largest number we tried. The score was still rising, so perhaps 16 would do better yet. We had fixed the list in advance and stopped there. For the simulated visitors, the column hardly moves.
+
+We then trained the version with {multi.points} points for both periods, with and without tags and genres. Together with the test above, that cost {`$${pointsDollars.toFixed(2)}`}.
+
+### One point or several?
+
+Like the two-tower before it, this model uses tags, genres, titles and descriptions as they stood in late 2017, and they may give away a little of the future. That goes for both sides of every comparison here.
+
+<ResultsTable
+  caption="Several points minus one at the end of 2015, with 95% intervals. Above zero, several points are better. This is the table that decides."
+  results={overOne}
+  window="validation"
+  columns={{
+    recall_at_10: "Recall@10",
+    recall_at_200: "Recall@200",
+    ndcg_at_10: "NDCG@10",
+    mrr: "MRR",
+  }}
+  difference
+/>
+
+<div data-chosen={multi.chosen}>
+
+For everyone, Recall@200 rises by {gained.validation.all.recall_at_200.value.toFixed(3)}, well over the {multi.least_gain} we asked for, and the simulated visitors lose nothing there. **By our rule, several points replace the single one.**
+
+</div>
+
+Choosing on those two months flatters the winner a little, so look at 2016 too, which had no say:
+
+<ResultsTable
+  caption="One point against several in 2016, with 95% intervals. The two-tower has one point per reader."
+  results={[twoTower, several]}
+  window="B"
+  columns={{ recall_at_10: "Recall@10", recall_at_200: "Recall@200", ndcg_at_10: "NDCG@10" }}
+/>
+
+<ResultsTable
+  caption="Several points minus one in 2016, with 95% intervals. Above zero, several points are better."
+  results={overOne}
+  window="B"
+  columns={{
+    recall_at_10: "Recall@10",
+    recall_at_200: "Recall@200",
+    ndcg_at_10: "NDCG@10",
+    mrr: "MRR",
+  }}
+  difference
+/>
+
+The gain for everyone is still there, but only about half as large. We now find {(severalYear.everyone.metrics.recall_at_200.value * 100).toFixed(1)}% of what our readers went on to read, where one point found {(towerYear.everyone.metrics.recall_at_200.value * 100).toFixed(1)}%.
+
+The last row deserves an honest look, because it is about the people our app is for. Their Recall@200 rises by {gained.B.demo.recall_at_200.value.toFixed(3)}. The interval says that this isn't the luck of which readers we met, but nobody would ever notice it. And at the very top of the list, they are slightly *worse* off: MRR changes by {signed(gained.B.demo.mrr.value)}. We can live with that, because putting the list in order is the job of the next step. But if you name five books in the app, don't expect this section to have done much for you. A likely reason is that five to seven books leave little to divide.
+
+### Where the gain comes from
+
+<ResultsTable
+  caption="Several points minus one in Recall@200 for 2016, by how many ratings a book had when the year began."
+  results={overOne}
+  window="B"
+  by="popularity_groups"
+  columns={{ recall_at_200: "Recall@200" }}
+  difference
+/>
+
+None of it comes from the famous books. It comes from all the others, including the rarest, where Recall@200 goes from {(towerYear.rare.recall_at_200.value * 100).toFixed(1)}% to {(severalYear.rare.recall_at_200.value * 100).toFixed(1)}%. That is the part of the catalog where every method so far has struggled.
+
+But is it for the reason we gave? We told a story about someone who loves two very different things. If the story is right, readers with a broad taste should gain more than readers with a narrow one. We can check. For each reader, we compared the descriptions of their last 50 books with each other, and split the readers in three equal groups, from the least alike to the most.
+
+<DataTable
+  caption="By breadth of taste, in 2016. Similarity compares the descriptions of a reader's books, and is 1 when they are all the same. The gain is several points minus one in Recall@200, with its 95% interval."
+  columns={[
+    { key: "breadth", label: "Taste" },
+    { key: "readers", label: "Readers", format: "count" },
+    { key: "alike", label: "Similarity" },
+    { key: "one", label: "With one point" },
+    { key: "gain", label: "Gain" },
+  ]}
+  rows={tastes}
+  names={{ broad: "Broad", middle: "In between", narrow: "Narrow" }}
+/>
+
+They all gain about the same. So the model got better, but we have no evidence that it did so by keeping separate tastes apart. Perhaps descriptions are a poor way to measure how broad a taste is. Or perhaps several points simply let the model say more about anybody, also about someone who reads nothing but thrillers. We don't know which. It was a good story, and it is worth remembering that a model can improve without proving the story that led to it.
+
+### Tags, once more
+
+<ResultsTable
+  caption="Several points, with and without tags and genres, in 2016, with 95% intervals."
+  results={[several, severalWithoutTags]}
+  window="B"
+  columns={{ recall_at_10: "Recall@10", recall_at_200: "Recall@200", ndcg_at_10: "NDCG@10" }}
+/>
+
+As before, taking away the tags and genres changes very little, so the gain doesn't depend on them. Titles and descriptions we still can't check.
+
+One more caution. We trained each version once. Our rule leaves room for that kind of luck, but we haven't measured it for the finished models.
 
 ## Searching the map
 
 With 200 candidates to find, we need the nearest books to a point. Large companies use approximate search, which is faster and sometimes misses. We don't need to. Our catalog is small enough to compare the point with every single book, which is called [exact search](/docs/glossary/#faiss-flat-ivf-pq), and leaves us one less thing to tune. With {count(search.books)} books, it takes about {search.median_milliseconds.toFixed(1)} milliseconds for one visitor on a laptop.
+
+That is for one point. A reader now has {multi.points}, so we search from each of them, put the lists together, and give every book the score of the closest point. A book that turns up in several lists is kept once. The search is still exact: we compared it with checking every book against every point, and the lists were the same apart from ties. It took about {multi.search.median_milliseconds.toFixed(1)} milliseconds. Don't conclude that more points are faster. We measured on different days, and a laptop is sometimes busy with other things. Either way, it is a few thousandths of a second.
 
 A small detail matters here. We remove the books a reader already knows *before* taking the top 200. If we did it afterwards, the list would fill up with books they have read, and little would be left.
 
@@ -619,4 +784,4 @@ The question of this page was simple: of the books a reader went on to read, how
 
 We always compared against the full catalog. Many papers save time by ranking the right book among a hundred random ones, but that shortcut can reverse the order of two models ([Krichene & Rendle 2020](/docs/references/)).
 
-The two-tower hands us 200 plausible books in a rough order. Making that order good is the job of [ranking](/docs/ranking/).
+The two-tower, now with {multi.points} points per reader, hands us 200 plausible books in a rough order. Making that order good is the job of [ranking](/docs/ranking/).
