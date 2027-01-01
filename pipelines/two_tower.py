@@ -2,8 +2,9 @@
 
 Run with `uv run python pipelines/two_tower.py --prepare`, after pipelines/embed.py and
 pipelines/evaluation.py. Then start a job with pipelines/two_tower_modal.py, and get its
-results with `--fetch tune` or `--fetch full`. With `--sample`, it holds a rehearsal
-instead: it trains on a small sample on this computer, and saves no model.
+results with `--fetch tune` or `--fetch full`. The jobs `points-tune` and `points-full`
+train the model that gives each reader several points. With `--sample`, it holds a
+rehearsal instead: it trains on a small sample on this computer, and saves no model.
 """
 
 import argparse
@@ -16,6 +17,7 @@ import time
 import tomllib
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import nullcontext
+from functools import partial
 from hashlib import sha256 as hash_text
 from itertools import count, product
 from pathlib import Path
@@ -51,7 +53,13 @@ from grbookrec.eval.metrics import DEPTH
 from grbookrec.eval.results import Count, Record, Share, WindowName
 from grbookrec.features import books, readers
 from grbookrec.models.als import top
-from grbookrec.models.two_tower import Fitting, Params, TwoTower, open_saved
+from grbookrec.models.two_tower import (
+    Fitting,
+    Params,
+    TwoTower,
+    closeness,
+    open_saved,
+)
 from grbookrec.training import (
     Job,
     Manifest,
@@ -66,7 +74,14 @@ ROOT = Path(__file__).parents[1]
 CONFIG = ROOT / "configs" / "two_tower.toml"
 REPORT = ROOT / "site" / "src" / "data" / "two-tower-sample.json"
 # What each job on Modal exports. The short one is only a check.
-REPORTS = {"tune": "two-tower-tuning.json", "full": "two-tower-training.json"}
+REPORTS = {
+    "tune": "two-tower-tuning.json",
+    "full": "two-tower-training.json",
+    "points-tune": "multi-interest-tuning.json",
+    "points-full": "multi-interest-training.json",
+}
+# Where the models of a job go.
+FOLDERS = {"full": "models", "points-full": "multi-interest"}
 # What a job is made from.
 ORIGINS = {"split_manifest_sha256", "embeddings_sha256", "code_sha256"}
 ORIGINS |= {"git_commit", "uncommitted_changes"}
@@ -76,6 +91,7 @@ START = "uv run modal run --detach pipelines/two_tower_modal.py --job"
 # Train on one user in 4, and score one reader in 10, the same ones as `als.py --tune`.
 SAMPLE_USERS = 4
 SAMPLE_READERS = 10
+COMPARED_AT_ONCE = 200
 POINTS = 5
 
 
@@ -107,6 +123,16 @@ class Chosen(BaseModel):
     epochs: int = Field(gt=0)
 
 
+class Points(BaseModel):
+    """How many points per reader `points-tune` tries, and `points-full` uses."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    grid: list[Annotated[int, Field(gt=0)]] = Field(min_length=1)
+    # Not known before `points-tune` has run.
+    chosen: int | None = Field(default=None, gt=0)
+
+
 class Config(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -115,6 +141,7 @@ class Config(BaseModel):
     training: Training
     grid: Grid | None = None
     full: Chosen | None = None
+    points: Points | None = None
 
     def flat(self) -> dict[str, Any]:
         """Every setting of the rehearsal but the seed."""
@@ -241,7 +268,8 @@ def make_lists(
 ) -> None:
     """Create `lists`. A reader without a catalog book in their profile gets none."""
     placed = model.reader_vectors(profiles.history, profiles.weights)
-    rows, columns, ranks = top(placed, model.book_vectors(), profiles.read, DEPTH)
+    find = brute_force(model)
+    rows, columns, ranks = find(placed, model.book_vectors(), profiles.read, DEPTH)
     found = {
         "reader": profiles.readers[rows],
         "work_id": works[columns],
@@ -250,6 +278,39 @@ def make_lists(
     db.register("found", found)
     db.execute("create or replace table lists as from found")
     db.unregister("found")
+
+
+def brute_force(model: TwoTower) -> Callable[..., tuple[np.ndarray, ...]]:
+    """What compares the readers of this model with every single book."""
+    return partial(closest, device=model.device) if model.params.points else top
+
+
+def closest(
+    readers: np.ndarray,
+    vectors: np.ndarray,
+    profiles: csr_matrix,
+    depth: int,
+    device: torch.device,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """`top` for readers with several points, by comparing all of them with all books.
+
+    It runs on the GPU if the model does, because this is a lot to compare.
+    """
+    books = torch.from_numpy(vectors).to(device)
+    parts: list[tuple[np.ndarray, np.ndarray, np.ndarray]] = []
+    for start in range(0, len(readers), COMPARED_AT_ONCE):
+        batch = slice(start, start + COMPARED_AT_ONCE)
+        scores = closeness(torch.from_numpy(readers[batch]).to(device), books)
+        known = torch.from_numpy(profiles[batch].toarray() > 0).to(device)
+        scores.masked_fill_(known, -torch.inf)
+        found = scores.topk(min(depth, len(books)), dim=1)
+        rows, places = np.nonzero((found.values > -torch.inf).cpu().numpy())
+        columns = found.indices.cpu().numpy()[rows, places]
+        parts.append((rows + start, columns, places + 1))
+    rows, columns, ranks = (
+        np.concatenate(column).astype(np.int32) for column in zip(*parts, strict=True)
+    )
+    return rows, columns, ranks
 
 
 def sample(
@@ -500,29 +561,43 @@ def plan_job(
     """What a job trains, and from what. Raise if it can't start."""
     interim = interim or Settings().data_dir / "interim"
     if name not in get_args(training.JobName):
-        raise ValueError(f"There is no job called {name}. Choose short, tune or full.")
+        names = ", ".join(get_args(training.JobName))
+        raise ValueError(f"There is no job called {name}. Choose one of: {names}.")
     config = load_config(config_file)
-    # The name, the window, one reader in how many, tags, months and epochs.
-    chosen: list[tuple[str, str, int, bool, int, int]] = []
+
+    def needed[Setting](setting: Setting | None, label: str) -> Setting:
+        if setting is None:
+            raise ValueError(f"{config_file.name} has no {label}, which {name} needs")
+        return setting
+
+    # The name, the window, one reader in how many, tags, months, epochs and points.
+    chosen: list[tuple[str, str, int, bool, int, int, int | None]] = []
     if name == "short":
         months = config.training.target_months
-        chosen.append(("short", "validation", SAMPLE_USERS, True, months, 2))
+        chosen.append(("short", "validation", SAMPLE_USERS, True, months, 2, None))
     if name == "tune":
-        if config.grid is None:
-            raise ValueError(f"{config_file.name} has no [grid], which tune needs")
+        grid = needed(config.grid, "[grid]")
         # The longest first, so that none has to wait for a container at the end.
         for epochs, months in product(
-            sorted(config.grid.epochs)[::-1], sorted(config.grid.target_months)[::-1]
+            sorted(grid.epochs)[::-1], sorted(grid.target_months)[::-1]
         ):
             label = f"{months}-months-{epochs}-epochs"
-            chosen.append((label, "validation", 1, True, months, epochs))
-    if name == "full":
-        if config.full is None:
-            raise ValueError(f"{config_file.name} has no [full], which full needs")
+            chosen.append((label, "validation", 1, True, months, epochs, None))
+    if name == "points-tune":
+        full, tried = needed(config.full, "[full]"), needed(config.points, "[points]")
+        months, epochs = full.target_months, full.epochs
+        for points in sorted(tried.grid)[::-1]:
+            label = f"{points}-points"
+            chosen.append((label, "validation", 1, True, months, epochs, points))
+    if name in FOLDERS:
+        full, points = needed(config.full, "[full]"), None
+        if name == "points-full":
+            table = needed(config.points, "[points]")
+            points = needed(table.chosen, "`chosen` in [points]")
         for window, tags in product(("validation", "B"), (True, False)):
             label = f"{window}-{variant(tags)}"
-            months, epochs = config.full.target_months, config.full.epochs
-            chosen.append((label, window, 1, tags, months, epochs))
+            months, epochs = full.target_months, full.epochs
+            chosen.append((label, window, 1, tags, months, epochs, points))
     plans = [
         Plan.model_validate(
             {
@@ -531,12 +606,16 @@ def plan_job(
                 "window": window,
                 "seed": config.seed,
                 "one_in": one_in,
-                "model": {**config.model.model_dump(), "tags_and_genres": tags},
+                "model": {
+                    **config.model.model_dump(),
+                    "tags_and_genres": tags,
+                    "points": points,
+                },
                 "target_months": months,
                 "epochs": epochs,
             }
         )
-        for label, window, one_in, tags, months, epochs in chosen
+        for label, window, one_in, tags, months, epochs, points in chosen
     ]
     made_from = origin(interim)
     vectors = interim / "embeddings" / "vectors.npy"
@@ -665,14 +744,14 @@ def fetch(
 ) -> int:
     """Get the results of a job, and record and export them. Return the exit code."""
     interim = interim or Settings().data_dir / "interim"
-    models = interim / "two-tower" / "models"
+    models = interim / "two-tower" / FOLDERS.get(name, "models")
     new = models.with_name("models.new")
     shutil.rmtree(new, ignore_errors=True)
     try:
         job = load_job(name, interim)
         tracking.check(database)
         found = [fetch_training(job, plan, new, download) for plan in job.plans]
-        with swapped(models, new) if name == "full" else nullcontext():
+        with swapped(models, new) if name in FOLDERS else nullcontext():
             for manifest, steps in found:
                 record(job, manifest, steps, database)
             if name in REPORTS:
@@ -697,7 +776,7 @@ def fetch_training(
 ) -> tuple[Manifest, list[Step]]:
     """Download the files of one training, and check them."""
     folder = folder / plan.window / variant(plan.model.tags_and_genres)
-    if job.name != "full":
+    if job.name not in FOLDERS:
         folder = folder / plan.name
     folder.mkdir(parents=True)
     remote = f"jobs/{job.id}/{plan.name}"
@@ -766,6 +845,7 @@ def export(job: Job, found: list[tuple[Manifest, list[Step]]]) -> Trainings:
                 {
                     "window": made.plan.window,
                     "tags_and_genres": made.plan.model.tags_and_genres,
+                    "points_per_reader": made.plan.model.points,
                     "target_months": made.plan.target_months,
                     "epochs": made.plan.epochs,
                     **made.model_dump(include=counts),
@@ -779,7 +859,7 @@ def export(job: Job, found: list[tuple[Manifest, list[Step]]]) -> Trainings:
             **job.model_dump(include=ORIGINS | {"scored", "scored_demo"}),
             "seed": first.seed,
             "settings": {
-                **first.model.model_dump(exclude={"tags_and_genres"}),
+                **first.model.model_dump(exclude={"tags_and_genres", "points"}),
                 **first.model_dump(include=shared),
             },
             "trainings": trainings,

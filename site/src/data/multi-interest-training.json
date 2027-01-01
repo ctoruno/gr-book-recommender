@@ -1,0 +1,341 @@
+{
+  "job": "points-full",
+  "split_manifest_sha256": "905b198eeca5d3cfe10d93b9b685d768b6cbf2e5b319d16dfefccdeaf4a60449",
+  "embeddings_sha256": "2f5ba5133a0018eb717e084b54ebd610510805af8cfabfde3d77662569832acf",
+  "code_sha256": "f800fe1baa8962bd24dc0428c7b6372677714590dcb36da633a6565809b20a46",
+  "git_commit": "77b731b2725201177362a22b07e8ea0ccf82f07a",
+  "uncommitted_changes": true,
+  "seed": 42,
+  "settings": {
+    "id_dropout": 0.2,
+    "dropout": 0.1,
+    "temperature": 0.05,
+    "short_share": 0.4,
+    "batch_size": 4096.0,
+    "learning_rate": 0.001
+  },
+  "scored": 20694,
+  "scored_demo": 20163,
+  "trainings": [
+    {
+      "window": "validation",
+      "tags_and_genres": true,
+      "points_per_reader": 8,
+      "target_months": 12,
+      "epochs": 10,
+      "readers": 367855,
+      "targets": 8869352,
+      "examples_per_epoch": 4335043,
+      "device": "NVIDIA A10",
+      "seconds": 1235.985743,
+      "dollars": 0.448564,
+      "points": [
+        {
+          "epoch": 1,
+          "examples": 4335043,
+          "loss": 7.655692,
+          "recall_at_200_all": 0.352884,
+          "recall_at_200_demo": 0.251924,
+          "coverage_at_200_all": 0.185827
+        },
+        {
+          "epoch": 2,
+          "examples": 8670086,
+          "loss": 6.90536,
+          "recall_at_200_all": 0.380154,
+          "recall_at_200_demo": 0.262624,
+          "coverage_at_200_all": 0.296536
+        },
+        {
+          "epoch": 3,
+          "examples": 13005129,
+          "loss": 6.769693,
+          "recall_at_200_all": 0.392786,
+          "recall_at_200_demo": 0.266761,
+          "coverage_at_200_all": 0.368997
+        },
+        {
+          "epoch": 4,
+          "examples": 17340172,
+          "loss": 6.689174,
+          "recall_at_200_all": 0.39899,
+          "recall_at_200_demo": 0.267046,
+          "coverage_at_200_all": 0.398493
+        },
+        {
+          "epoch": 5,
+          "examples": 21675215,
+          "loss": 6.630749,
+          "recall_at_200_all": 0.404658,
+          "recall_at_200_demo": 0.267877,
+          "coverage_at_200_all": 0.433653
+        },
+        {
+          "epoch": 6,
+          "examples": 26010258,
+          "loss": 6.582184,
+          "recall_at_200_all": 0.406291,
+          "recall_at_200_demo": 0.268443,
+          "coverage_at_200_all": 0.475236
+        },
+        {
+          "epoch": 7,
+          "examples": 30345301,
+          "loss": 6.543325,
+          "recall_at_200_all": 0.409394,
+          "recall_at_200_demo": 0.269476,
+          "coverage_at_200_all": 0.5106
+        },
+        {
+          "epoch": 8,
+          "examples": 34680344,
+          "loss": 6.513049,
+          "recall_at_200_all": 0.409699,
+          "recall_at_200_demo": 0.268383,
+          "coverage_at_200_all": 0.519476
+        },
+        {
+          "epoch": 9,
+          "examples": 39015387,
+          "loss": 6.494391,
+          "recall_at_200_all": 0.410792,
+          "recall_at_200_demo": 0.268259,
+          "coverage_at_200_all": 0.529766
+        },
+        {
+          "epoch": 10,
+          "examples": 43350430,
+          "loss": 6.488038,
+          "recall_at_200_all": 0.410535,
+          "recall_at_200_demo": 0.268318,
+          "coverage_at_200_all": 0.530019
+        }
+      ]
+    },
+    {
+      "window": "validation",
+      "tags_and_genres": false,
+      "points_per_reader": 8,
+      "target_months": 12,
+      "epochs": 10,
+      "readers": 367855,
+      "targets": 8869352,
+      "examples_per_epoch": 4335043,
+      "device": "NVIDIA A10",
+      "seconds": 1201.069465,
+      "dollars": 0.435892,
+      "points": [
+        {
+          "epoch": 1,
+          "examples": 4335043,
+          "loss": 7.768712,
+          "recall_at_200_all": 0.349307,
+          "recall_at_200_demo": 0.250471,
+          "coverage_at_200_all": 0.166743
+        },
+        {
+          "epoch": 2,
+          "examples": 8670086,
+          "loss": 6.957673,
+          "recall_at_200_all": 0.378756,
+          "recall_at_200_demo": 0.262668,
+          "coverage_at_200_all": 0.270955
+        },
+        {
+          "epoch": 3,
+          "examples": 13005129,
+          "loss": 6.805973,
+          "recall_at_200_all": 0.389843,
+          "recall_at_200_demo": 0.26511,
+          "coverage_at_200_all": 0.338365
+        },
+        {
+          "epoch": 4,
+          "examples": 17340172,
+          "loss": 6.720478,
+          "recall_at_200_all": 0.395753,
+          "recall_at_200_demo": 0.26673,
+          "coverage_at_200_all": 0.38039
+        },
+        {
+          "epoch": 5,
+          "examples": 21675215,
+          "loss": 6.659329,
+          "recall_at_200_all": 0.401348,
+          "recall_at_200_demo": 0.267679,
+          "coverage_at_200_all": 0.428912
+        },
+        {
+          "epoch": 6,
+          "examples": 26010258,
+          "loss": 6.608663,
+          "recall_at_200_all": 0.405469,
+          "recall_at_200_demo": 0.269016,
+          "coverage_at_200_all": 0.470627
+        },
+        {
+          "epoch": 7,
+          "examples": 30345301,
+          "loss": 6.568714,
+          "recall_at_200_all": 0.406126,
+          "recall_at_200_demo": 0.27083,
+          "coverage_at_200_all": 0.487733
+        },
+        {
+          "epoch": 8,
+          "examples": 34680344,
+          "loss": 6.537978,
+          "recall_at_200_all": 0.408668,
+          "recall_at_200_demo": 0.270667,
+          "coverage_at_200_all": 0.507609
+        },
+        {
+          "epoch": 9,
+          "examples": 39015387,
+          "loss": 6.518619,
+          "recall_at_200_all": 0.408707,
+          "recall_at_200_demo": 0.270819,
+          "coverage_at_200_all": 0.523857
+        },
+        {
+          "epoch": 10,
+          "examples": 43350430,
+          "loss": 6.511663,
+          "recall_at_200_all": 0.409082,
+          "recall_at_200_demo": 0.270693,
+          "coverage_at_200_all": 0.523325
+        }
+      ]
+    },
+    {
+      "window": "B",
+      "tags_and_genres": true,
+      "points_per_reader": 8,
+      "target_months": 12,
+      "epochs": 10,
+      "readers": 371880,
+      "targets": 9001893,
+      "examples_per_epoch": 4377494,
+      "device": "NVIDIA A10",
+      "seconds": 1156.12255,
+      "dollars": 0.41958,
+      "points": [
+        {
+          "epoch": 1,
+          "examples": 4377494,
+          "loss": 7.67
+        },
+        {
+          "epoch": 2,
+          "examples": 8754988,
+          "loss": 6.902153
+        },
+        {
+          "epoch": 3,
+          "examples": 13132482,
+          "loss": 6.765755
+        },
+        {
+          "epoch": 4,
+          "examples": 17509976,
+          "loss": 6.684963
+        },
+        {
+          "epoch": 5,
+          "examples": 21887470,
+          "loss": 6.626708
+        },
+        {
+          "epoch": 6,
+          "examples": 26264964,
+          "loss": 6.578056
+        },
+        {
+          "epoch": 7,
+          "examples": 30642458,
+          "loss": 6.53876
+        },
+        {
+          "epoch": 8,
+          "examples": 35019952,
+          "loss": 6.509567
+        },
+        {
+          "epoch": 9,
+          "examples": 39397446,
+          "loss": 6.491207
+        },
+        {
+          "epoch": 10,
+          "examples": 43774940,
+          "loss": 6.482817
+        }
+      ]
+    },
+    {
+      "window": "B",
+      "tags_and_genres": false,
+      "points_per_reader": 8,
+      "target_months": 12,
+      "epochs": 10,
+      "readers": 371880,
+      "targets": 9001893,
+      "examples_per_epoch": 4377494,
+      "device": "NVIDIA A10",
+      "seconds": 1197.605452,
+      "dollars": 0.434635,
+      "points": [
+        {
+          "epoch": 1,
+          "examples": 4377494,
+          "loss": 7.780473
+        },
+        {
+          "epoch": 2,
+          "examples": 8754988,
+          "loss": 6.955908
+        },
+        {
+          "epoch": 3,
+          "examples": 13132482,
+          "loss": 6.805542
+        },
+        {
+          "epoch": 4,
+          "examples": 17509976,
+          "loss": 6.719597
+        },
+        {
+          "epoch": 5,
+          "examples": 21887470,
+          "loss": 6.659025
+        },
+        {
+          "epoch": 6,
+          "examples": 26264964,
+          "loss": 6.607548
+        },
+        {
+          "epoch": 7,
+          "examples": 30642458,
+          "loss": 6.567539
+        },
+        {
+          "epoch": 8,
+          "examples": 35019952,
+          "loss": 6.53772
+        },
+        {
+          "epoch": 9,
+          "examples": 39397446,
+          "loss": 6.518523
+        },
+        {
+          "epoch": 10,
+          "examples": 43774940,
+          "loss": 6.508914
+        }
+      ]
+    }
+  ]
+}

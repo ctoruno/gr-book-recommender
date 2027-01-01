@@ -1,6 +1,7 @@
 """The two-tower: a network that places books, and another that places readers.
 
-Books are rows, in the order of their work IDs. A reader is a list of those rows.
+Books are rows, in the order of their work IDs. A reader is a list of those rows, and
+gets one place on the map, or several points when `Params.points` says so.
 """
 
 from collections.abc import Iterator
@@ -11,7 +12,13 @@ from typing import Any
 
 import numpy as np
 import torch
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+)
 from torch import Tensor, nn
 from torch.nn import functional as F
 
@@ -32,6 +39,18 @@ class Params(BaseModel):
     id_dropout: float = Field(ge=0, lt=1)
     dropout: float = Field(ge=0, lt=1)
     temperature: float = Field(gt=0)
+    # How many points a reader gets. Without it, the history is simply averaged.
+    points: int | None = Field(default=None, ge=1)
+
+    @model_serializer(mode="wrap")
+    def _leave_out_no_points(
+        self, handler: SerializerFunctionWrapHandler
+    ) -> dict[str, Any]:
+        """Jobs and models from before this setting keep their files and IDs."""
+        content = handler(self)
+        if content.get("points", 0) is None:
+            del content["points"]
+        return content
 
 
 class TwoTower(nn.Module):
@@ -69,6 +88,13 @@ class TwoTower(nn.Module):
         self.read_text = nn.Linear(text_size, 64)
         self.reader_layers = _layers(params.dropout, 128, 256, SIZE)
         self.log_temperature = nn.Parameter(torch.tensor(params.temperature).log())
+        if params.points:
+            # Last, so that everything else starts as it does in the simple tower.
+            self.attention = nn.Sequential(
+                nn.Linear(128, 128),
+                nn.Tanh(),
+                nn.Linear(128, params.points, bias=False),
+            )
 
     def books(self, rows: Tensor) -> Tensor:
         parts = [self.text[rows], self.authors(self.author[rows]), self.given[rows]]
@@ -78,10 +104,22 @@ class TwoTower(nn.Module):
         return F.normalize(self.book_layers(torch.cat(parts, dim=1)), dim=1)
 
     def readers(self, history: Tensor, weights: Tensor) -> Tensor:
+        """A row per reader, or a table of points per reader if they get several."""
         # Each different book is worked out once, however many readers read it.
         rows, places = history.unique(return_inverse=True)
         hidden = self._hide(rows, torch.zeros_like(rows, dtype=torch.bool))
         vectors = torch.cat([self.read(hidden), self.read_text(self.text[rows])], dim=1)
+        if self.params.points:
+            # The share of each book in each point. It starts from the rating weights,
+            # and an empty place, with weight 0, gets nothing.
+            # `embedding` adds up its gradients in a fixed order, unlike plain indexing.
+            preference = F.embedding(places, self.attention(vectors))
+            shares = (preference + weights.log()[:, :, None]).softmax(dim=1)
+            averages = [
+                F.embedding_bag(places, vectors, per_sample_weights=share, mode="sum")
+                for share in shares.unbind(dim=2)
+            ]
+            return F.normalize(self.reader_layers(torch.stack(averages, 1)), dim=2)
         total = F.embedding_bag(places, vectors, per_sample_weights=weights, mode="sum")
         average = total / weights.sum(dim=1, keepdim=True)
         return F.normalize(self.reader_layers(average), dim=1)
@@ -141,6 +179,14 @@ class TwoTower(nn.Module):
             return torch.cat([self.readers(*part) for part in rows]).cpu().numpy()
 
 
+def closeness(readers: Tensor, books: Tensor) -> Tensor:
+    """The score of every book for every reader, from the reader's closest point."""
+    if readers.ndim == 2:
+        return readers @ books.T
+    scores = readers.flatten(0, 1) @ books.T
+    return scores.view(*readers.shape[:2], len(books)).amax(dim=1)
+
+
 def batch_loss(
     readers: Tensor, books: Tensor, logq: Tensor, known: Tensor, temperature: Tensor
 ) -> Tensor:
@@ -148,7 +194,7 @@ def batch_loss(
 
     `logq` corrects for popular books being drawn more often as wrong answers.
     """
-    scores = readers @ books.T / temperature - logq
+    scores = closeness(readers, books) / temperature - logq
     own = torch.arange(len(scores), device=scores.device)
     return F.cross_entropy(scores.masked_fill(known, -torch.inf), own)
 

@@ -33,3 +33,11 @@ epochs = [5, 10]
 # `full` uses these in the place of the two in [training].
 target_months = 12
 epochs = 10
+
+[points]
+# How many points each reader gets in the model with several. The job `points-tune`
+# tries the ones in `grid` on `validation`, with everything else as in `full`. The best
+# Recall@200 for everyone after the last epoch wins, and goes in `chosen` by hand, for
+# the job `points-full`.
+grid = [1, 2, 4, 8]
+chosen = 8

@@ -109,8 +109,9 @@ Each step is a script in `pipelines/`. Run them from the root of the repository,
 | `uv run python pipelines/two_tower.py --sample` | Rehearses the main retrieval model, a neural network with two towers: trains it once on a small sample, with the settings in `configs/two_tower.toml`, and measures how it learns. Takes about 2.5 minutes and saves no model. |
 | `uv run python pipelines/two_tower.py --prepare` | Writes what the full training needs to `data/interim/two-tower/inputs/`. Takes about 3 minutes and writes 0.9 GB. |
 | `uv run modal run --detach pipelines/two_tower_modal.py --job tune` | **Costs money.** Trains the model on a rented GPU. See [Training on Modal](#training-on-modal). |
-| `uv run python pipelines/two_tower.py --fetch tune` | Gets the results of a job, records them in MLflow and writes them to the site. After the job `full`, it also saves the models in `data/interim/two-tower/models/`. |
+| `uv run python pipelines/two_tower.py --fetch tune` | Gets the results of a job, records them in MLflow and writes them to the site. After the job `full`, it also saves the models in `data/interim/two-tower/models/`, and after `points-full` in `data/interim/two-tower/multi-interest/`. |
 | `uv run python pipelines/retrieval.py` | Scores the trained two-tower, with and without tags, and compares it with the three baselines. Takes about 26 minutes. With `--measure`, it checks instead, in about a minute, that the search finds the same books as brute force, and how fast it is. |
+| `uv run python pipelines/retrieval.py --multi-interest` | Scores the variant that gives each reader several points instead of one, compares it with the two-tower and the baselines, and settles which of the two goes on. Takes just under two hours. |
 
 - `doctor` and the full training need a Modal token. Run `uv run modal setup` once to store one on your computer. The other steps don't use Modal.
 - The raw files take 88 GB in `data/raw/`, and the tables about 5 GB more.
@@ -133,13 +134,15 @@ Two warnings are harmless. One says that the requests are "unauthenticated", whi
 
 ### Training on Modal
 
-The full training runs on [Modal](https://modal.com/), which rents computers with a GPU by the second. The laptop could do it too, but would need several hours. There are three jobs, and each is started with `modal run` and collected with `--fetch`:
+The full training runs on [Modal](https://modal.com/), which rents computers with a GPU by the second. The laptop could do it too, but would need several hours. There are five jobs, and each is started with `modal run` and collected with `--fetch`:
 
 | Job | What it does | Machine time | Cost in December 2026 |
 |---|---|---|---|
 | `short` | Trains on a sample, stops on purpose and goes on. It shows that everything works. | 1 minute | $0.02 |
 | `tune` | Trains four models on `validation`, to compare the settings in `[grid]` of `configs/two_tower.toml`. Copy the winner to `[full]` by hand. | 38 minutes | $0.84 |
 | `full` | Trains the four models that later steps use: for each window, with and without tags. | 57 minutes | $1.25 |
+| `points-tune` | Trains four models on `validation` that give each reader 1, 2, 4 or 8 points, as listed in `[points]` of the same file. Copy the winner to `chosen` by hand. | 68 minutes | $1.48 |
+| `points-full` | Like `full`, with the chosen number of points per reader. | 80 minutes | $1.74 |
 
 - **Up to four trainings run at the same time,** so you wait only for the longest. They go on when you close the terminal.
 - **Limits:** a training stops after an hour and gets at most three attempts. To be safe, also set a budget in Modal's dashboard.
