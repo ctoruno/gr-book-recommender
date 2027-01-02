@@ -1,0 +1,14 @@
+# Settings of the ranker's examples, read by pipelines/ranker_data.py.
+
+# Decides which readers are drawn.
+seed = 42
+
+[data]
+# Readers of window B to learn from. About one in six has no hit among the 200
+# candidates and is left out, so that about 100,000 stay.
+training_readers = 120000
+# Others, to stop the training, choose settings and compare rankers.
+tuning_readers = 20000
+# The share of the training readers whose history is cut to 5-7 favorites, which is
+# what a visitor of the app gives.
+short_share = 0.4

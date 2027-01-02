@@ -132,7 +132,8 @@ Each cutoff has its own catalog, k-core and book aggregates, all built only from
 
 ### Ranking
 
-- **Rows:** about 100K window B users × 200 candidates. Histories are truncated for a share of users.
+- **Rows:** 120,000 scored readers of window B are drawn to learn from, and about 100,000 stay after those without a hit leave, with up to 200 candidates each. For 40% of them, the retriever sees only 5–7 favorites, as for a simulated visitor. Another 20,000 readers, each with both kinds of history, serve to stop training, tune and compare (013).
+- **Already-read books:** with a short history, the retriever finds books the reader had read but we didn't tell it about. They are left out of the lists to learn from, and marked in the others, where they count as misses (013).
 - **Features:** the groups in §2.3 of the design document, minus any that a visitor's 5–7 undated books can't provide. That removes activity rate and time since the last book by an author. Feature 014 settles the final list.
 - **LightGBM:** the settings in §2.4 of the design document, plus `subsample_freq=1`.
 - **Benchmark:** the same candidates, 20 trials per configuration and three seeds. Models are chosen on window B, and window C is reported.
@@ -204,6 +205,7 @@ Checked on 2026-12-23:
 - `tune` trained four models on Modal in 15 minutes, for $0.84 at list prices. `full` trained the four models that later features use in 16 minutes, for $1.25. Each takes about 67 MB. Two trainings with the same settings and seed gave identical numbers on the GPU (011).
 - `pipelines/retrieval.py` scores both versions of the two-tower in both windows and profiles in 26 minutes on the laptop, with peak memory of 10.6 GB. FAISS and PyTorch work in one process on Windows. The search finds the same books as brute force, apart from ties within rounding, in about 3 ms for one visitor (012).
 - On Modal, `points-tune` and `points-full` trained eight models with several points per reader for $3.22 at list prices, each training in 15 to 21 minutes. With 8 points, a batch uses 2.9 GB of GPU memory. `pipelines/retrieval.py --multi-interest` scores both versions in 109 minutes on the laptop, with peak memory of 11.3 GB. The search finds the same books as brute force, apart from ties within rounding, in about 4 ms for one visitor (031).
+- `pipelines/ranker_data.py` draws 140,000 readers of window B and makes their candidates with both versions of the chosen retriever in 20 minutes on the laptop, with peak memory of 9.2 GB. The tables take 325 MB. For each version, about 98,000 readers and 18.3 million rows stay to learn from, and 7.8 million rows to tune on. In the lists made from 5–7 favorites, 42% of the top 10 are books the reader had already read, and 4% are hits (013).
 - The series file has no position for each book. It can only be read from titles, for 56% of the books in a series (003).
 
 Still to verify:

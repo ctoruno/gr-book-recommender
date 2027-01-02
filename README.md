@@ -112,6 +112,7 @@ Each step is a script in `pipelines/`. Run them from the root of the repository,
 | `uv run python pipelines/two_tower.py --fetch tune` | Gets the results of a job, records them in MLflow and writes them to the site. After the job `full`, it also saves the models in `data/interim/two-tower/models/`, and after `points-full` in `data/interim/two-tower/multi-interest/`. |
 | `uv run python pipelines/retrieval.py` | Scores the trained two-tower, with and without tags, and compares it with the three baselines. Takes about 26 minutes. With `--measure`, it checks instead, in about a minute, that the search finds the same books as brute force, and how fast it is. |
 | `uv run python pipelines/retrieval.py --multi-interest` | Scores the variant that gives each reader several points instead of one, compares it with the two-tower and the baselines, and settles which of the two goes on. Takes just under two hours. |
+| `uv run python pipelines/ranker_data.py` | Makes the examples that the ranking models will learn from: 200 candidates for each of 140,000 readers, graded by what they went on to read. Uses the settings in `configs/ranker.toml`. Takes about 20 minutes and writes 325 MB to `data/interim/ranking/`, replaced only if the whole run succeeds. |
 
 - `doctor` and the full training need a Modal token. Run `uv run modal setup` once to store one on your computer. The other steps don't use Modal.
 - The raw files take 88 GB in `data/raw/`, and the tables about 5 GB more.

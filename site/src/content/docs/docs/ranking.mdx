@@ -1,0 +1,155 @@
+---
+title: Ranking
+description: Putting 200 candidates in the right order, and knowing when a complicated model isn't worth it.
+sidebar:
+  badge:
+    text: In progress
+    variant: caution
+---
+
+import DataTable from "../../../components/DataTable.astro";
+import data from "../../../data/ranker-data.json";
+
+export const count = (value) => value.toLocaleString("en-US");
+export const percent = (value) => `${(value * 100).toFixed(0)}%`;
+export const main = data.lists.filter((row) => row.version === "with-tags");
+export const pick = (part, profile) =>
+  main.find((row) => row.part === part && row.profile === profile);
+export const learn = { full: pick("training", "full"), demo: pick("training", "demo") };
+export const visitors = pick("tuning", "demo");
+export const members = pick("tuning", "full");
+export const keptReaders = learn.full.readers_kept + learn.demo.readers_kept;
+export const examples = learn.full.candidates + learn.demo.candidates;
+export const parts = main.map((row) => ({
+  ...row,
+  kind: `${row.part}-${row.profile}`,
+}));
+export const known = data.lists
+  .filter((row) => row.part === "tuning")
+  .map((row) => ({
+    kind: `${row.version}-${row.profile}`,
+    hits: row.hits_top_10 / row.listed_top_10,
+    top: row.already_read_top_10 / row.listed_top_10,
+    all: row.already_read / row.listed,
+  }));
+
+We now have 200 books, and a visitor will look at perhaps ten. Most of the value is in the order, and with only 200 books to consider, we can afford to think about each of them.
+
+## What a second look can see
+
+Retrieval placed the reader and the book on a map separately. Ranking puts them side by side, and can ask questions about the pair:
+
+- Is this the next book in a series the reader has started, and did they like the last one?
+- Have they read this author before? How did they rate them?
+- How much of what they read is in this genre?
+- Is it far longer than anything they usually finish?
+
+We expect the first question to be among the most useful, and it is precisely the one retrieval can't ask.
+
+Two rules limit what we may ask. Every answer must use only what was known before the window starts, as on the [data page](/docs/data/). And every answer must also be possible for a visitor who names five to seven books without dates. "How many books do you read per month?" is a fine question for a member of Goodreads and an impossible one for a visitor, so it is out. We would rather drop a good feature than train a model on something it will never see again.
+
+For the same reason, we shortened the history of some readers here too. A ranker raised on long histories would not know what to do with a short one.
+
+## Grading the past
+
+To teach a model to order books, we need examples of a good order. So we took readers from window B, asked the finished retrieval model for 200 candidates each, and looked up what they really did in 2016:
+
+| What happened | Grade |
+|---|---|
+| Rated it 5 | 3 |
+| Rated it 4 | 2 |
+| Read it, with a lower rating or none | 1 |
+| Nothing | 0 |
+
+A plain yes or no would be simpler, but it would treat a beloved book and a tolerated one as equals.
+
+Be careful with that zero. It doesn't mean the reader disliked the book. They may never have heard of it. We have no record of what anyone was shown, only of what they did. The grades are still useful for ordering, but we should never read a score as "the chance you'll like this".
+
+### Two groups of readers
+
+We drew {count(data.settings.training_readers)} readers to learn from, and {count(data.settings.tuning_readers)} others to check on. The second group is where we will decide when to stop training, which settings to keep and, later, which kind of model wins. A model never learns from them, because anyone can do well on an exam they have already seen.
+
+For {percent(data.settings.short_share)} of the first group, we pretended to know only five to seven of their favorite books, which is all a visitor will tell us. The others kept their full history. Everyone in the second group gets two lists, one of each kind, so that we can see whether a model serves both. The few without five favorites get only the full one.
+
+<DataTable
+  caption="The examples, by group and by what the retrieval model was told. A reader is kept to learn from only with at least one hit."
+  columns={[
+    { key: "kind", label: "Readers" },
+    { key: "readers_drawn", label: "Drawn", format: "count" },
+    { key: "readers_kept", label: "Kept", format: "count" },
+    { key: "candidates", label: "Candidates", format: "count" },
+    { key: "grade_1", label: "Grade 1", format: "count" },
+    { key: "grade_2", label: "Grade 2", format: "count" },
+    { key: "grade_3", label: "Grade 3", format: "count" },
+  ]}
+  rows={parts}
+  names={{
+    "training-full": "To learn from, full history",
+    "training-demo": "To learn from, 5–7 favorites",
+    "tuning-full": "To check on, full history",
+    "tuning-demo": "To check on, 5–7 favorites",
+  }}
+/>
+
+Some readers have no hit at all among their 200. There is no order to learn from a list of zeros, so they left the first group, and {count(keptReaders)} readers with {(examples / 1e6).toFixed(1)} million candidates remain. In the second group they stay, and count as zero. The {members.readers_drawn - members.readers_kept} that seem to be missing from the table have no list, because none of the books they had read is in our catalog, and they count as zero too. Removing them there as well would be a comfortable way of hiding retrieval's failures.
+
+### The books they had already read
+
+When we looked at the lists made from five to seven favorites, something was odd about the best places:
+
+<DataTable
+  caption="What is in the lists of the readers to check on. Hits are books they read in 2016. The last two columns are books they had read before 2016 and we hadn't mentioned."
+  columns={[
+    { key: "kind", label: "Lists" },
+    { key: "hits", label: "Hits in the top 10", format: "percent" },
+    { key: "top", label: "Already read, in the top 10", format: "percent" },
+    { key: "all", label: "Already read, in all 200", format: "percent" },
+  ]}
+  rows={known}
+  names={{
+    "with-tags-full": "Full history",
+    "with-tags-demo": "5–7 favorites",
+    "without-tags-full": "Full history, model without tags and genres",
+    "without-tags-demo": "5–7 favorites, model without tags and genres",
+  }}
+/>
+
+About {percent(visitors.already_read_top_10 / visitors.listed_top_10)} of the top ten are books the reader had already read. We had hidden them, and retrieval found them again. In a way, that is the best compliment it has received so far: it guessed what these people like so well that they had got there first.
+
+For teaching, it is a trap. Nobody reads a book for the first time twice, so every one of those books would get a zero. They outnumber the hits in the top ten by about {Math.round(visitors.already_read_top_10 / visitors.hits_top_10)} to one. A model that learns from such lists would conclude that a very good match is a bad sign, and would push down exactly what a visitor might love.
+
+So we took them out of the lists to learn from. They are neither a hit nor a miss, and the model hears nothing about them. In the lists to check on they stay, and count as misses, because the app can't know either what its visitors forgot to mention. That probably makes our score for visitors harsher than what they will experience, and we prefer it that way around. We haven't measured yet how much this choice matters. For that, we need a ranker first.
+
+One more group of zeros isn't quite fair. If someone added twenty or more books in one day, we can't say when they read them, and [we don't count them as something to predict](/docs/data/). They get a zero here as well. They are few, so we left them in.
+
+The retrieval model uses tags, genres, titles and descriptions as they stood in late 2017, so these lists may know a little about the future they are graded on. We made every list a second time with the model that has no tags and genres, for the same readers. That way, we can later check how much the whole chain depends on them.
+
+## Why we expect trees to win
+
+Our ranker will be [LightGBM](/docs/glossary/#gradient-boosted-decision-trees-xgboost-lightgbm-catboost), an ensemble of decision trees. That may sound old-fashioned next to a neural network. But the inputs here are a modest number of well-defined columns, and on tables of that kind, trees are still remarkably hard to beat ([Grinsztajn et al. 2022](/docs/references/)). They train without a graphics card, and we can ask them [why they decided what they did](/docs/glossary/#shap).
+
+We will train it with [LambdaRank](/docs/glossary/#lambdarank--lambdamart), which cares about order instead of exact scores, and cares most about the top. Swapping the first and second book matters. Swapping number 150 and number 151 doesn't, because nobody will ever see them.
+
+## Giving the neural networks a fair chance
+
+An expectation isn't evidence, so later we will test it. Eight approaches will compete, from simply keeping retrieval's order, through [logistic regression](/docs/glossary/#logistic-regression) and two tree models, to four neural networks. Two of those, [DIN](/docs/glossary/#din-deep-interest-network) and [BST](/docs/glossary/#bst-behavior-sequence-transformer), read the history book by book and decide which parts matter for each candidate. If anything beats the trees, it is likely to be one of them.
+
+Such contests are easy to rig without meaning to. Give your favorite more attempts at finding good settings, and it wins. So every configuration gets the same candidates, the same readers and the same twenty attempts, and we repeat each with three random seeds to see how much is luck. Twenty is a modest number, and a neural network might deserve more. We chose what we can afford to give to everyone.
+
+A challenger replaces LightGBM only if it is *clearly* better: the gain has to exceed what chance would produce. On a tie, we keep the simpler model, because someone has to run it.
+
+We will put the app online before this contest, not after. Building the app proves that every feature can really be computed for a visitor. Finding out that one can't, after training eight approaches on it, would mean training them all again.
+
+## The last touches
+
+The best order is not yet the best list. Sorted by score alone, the top ten might be ten books by the same author. Each choice is defensible, and together they are useless.
+
+So we finish with a few rules. We leave out the books the visitor named, in any edition. We pick the ten one at a time, each time weighing how good a book is against how much it resembles the ones already picked, a method called [MMR](/docs/glossary/#mmr-maximal-marginal-relevance). And we allow at most two books per author and two per series. All this will lower our accuracy score a little, since that score doesn't reward variety. We think a reader does.
+
+Finally, each book gets its reason: we find the one among the visitor's own books that lies closest to it on retrieval's map, and say "because you loved" that one. It is an honest hint about similarity. It isn't a full account of how the ranker decided.
+
+## The final exam
+
+Only now do we open window C and report how the whole chain does, next to each simple method, with [intervals](/docs/glossary/#paired-bootstrap) that show how sure we can be. We will also remove parts one by one, to see which of them earned their place.
+
+One row in that table matters most to us: readers for whom we pretend to know only five to seven favorite books. That is as close as this dataset can get to the person who opens [the app](/docs/app/).

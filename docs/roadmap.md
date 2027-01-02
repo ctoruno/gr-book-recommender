@@ -41,8 +41,8 @@ Statuses: `done`, `next`, `planned`, `blocked`. Exactly one feature is `next`. E
 
 | # | Feature | Status | Delivers | Proven by |
 |---|---|---|---|---|
-| 013 | ranker-dataset | next | Window B candidates and graded labels from the frozen two-tower, with truncated histories | Labels match a hand-made example; no candidate is in the user's history; the share of short histories matches the config |
-| 014 | ranker-features | planned | Point-in-time feature code in `grbookrec.features` | Changing data after the cutoff leaves features unchanged; training and serving paths give identical values for the same example; every feature works for a visitor with 5 books |
+| 013 | ranker-dataset | done | Window B candidates and graded labels from the frozen two-tower, with truncated histories | Labels match a hand-made example; no candidate is in the user's history; the share of short histories matches the config |
+| 014 | ranker-features | next | Point-in-time feature code in `grbookrec.features` | Changing data after the cutoff leaves features unchanged; training and serving paths give identical values for the same example; every feature works for a visitor with 5 books |
 | 015 | lightgbm-ranker | planned | LightGBM LambdaRank, tuned on a held-out slice of window B, and the "sort by two-tower score" floor | Training is reproducible with a fixed seed; no user is in both the training and tuning slices; a saved model reloads with identical scores |
 | 016 | reranking | planned | Exclusions, genre filter before retrieval, MMR, series and author caps, explanations | No input book or other edition appears; caps hold; a narrow genre still gives 10 books when the catalog has them; each explanation names one of the input books |
 | 017 | end-to-end-evaluation | planned | First report on window C, ablations and SHAP | Metrics cover popularity, ALS, two-tower and the full pipeline; each use of window C is logged with its date and code version |

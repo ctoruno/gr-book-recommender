@@ -844,6 +844,48 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Decision:** Readers are split in thirds by how alike the descriptions of their last 50 books are, and the gain is reported for each. It doesn't decide anything. The thirds gained about the same, so the reason for trying several points isn't confirmed, and the site says so.
 - **Rationale:** *TODO: add.* Proposed in the 031 spec and approved without comment. The reason given with the proposal: it tests the reason for the feature.
 
+## D-121: Already-read books are left out of the ranker's training
+
+- **Date:** 2027-01-01
+- **Status:** Accepted
+- **Decision:** With a short history, the retriever finds books that the reader had read but that it wasn't told about. Rankers don't see them in training. In the part used for tuning they stay, marked, and count as misses, as in D-083. The alternatives were to keep them with grade 0, or to search deeper so that every list has 200 unread books.
+- **Rationale:** The user chose the recommended option. The reasons given with the proposal: they are 42% of the top 10 and hits are 4%, so with grade 0 they would teach a ranker that a very good match is a bad sign, and deeper lists would no longer be the ones the app makes.
+
+## D-122: A ranker's short history is the favorites of a simulated visitor
+
+- **Date:** 2027-01-01
+- **Status:** Accepted
+- **Decision:** The short histories of D-013 are the 5–7 favorites of D-018, and not 3–10 random books as in the training of the two-tower.
+- **Rationale:** *TODO: add.* Proposed in the 013 spec and approved without comment. The reason given with the proposal: it is what the app will see.
+
+## D-123: 120,000 readers are drawn to train rankers, 40% of them with a short history
+
+- **Date:** 2027-01-01
+- **Status:** Accepted
+- **Decision:** The step draws 120,000 readers, so that the 100,000 or so of D-050 stay after those without a hit leave. 98,116 stayed. The share of short histories is 40% of the drawn readers.
+- **Rationale:** *TODO: add.* Proposed in the 013 spec and approved without comment. The reasons given with the proposal: drawing 100,000 would leave about 82,000, and 40% is the share of the two-tower.
+
+## D-124: One held-out part of window B serves for stopping, tuning and comparing rankers
+
+- **Date:** 2027-01-01
+- **Status:** Accepted
+- **Decision:** The held-out part of D-012 is 20,000 readers who are never trained on. Each has two lists, one from the full history and one from 5–7 favorites, unless they have fewer than five favorites.
+- **Rationale:** *TODO: add.* Proposed in the 013 spec and approved without comment. The reasons given with the proposal: the app serves visitors, while most results so far are for full histories. Scores on this part are slightly flattering, equally for all rankers, and window C gives the honest figure.
+
+## D-125: Bulk imports in window B get grade 0
+
+- **Date:** 2027-01-01
+- **Status:** Accepted
+- **Decision:** A candidate that the reader added in a bulk import in window B has grade 0 in the ranker's examples.
+- **Rationale:** *TODO: add.* Proposed in the 013 spec and approved without comment. The reason given with the proposal: it is how the evaluation treats them (D-067), and they are few, less than one per list.
+
+## D-126: The version without tags gets its own candidates
+
+- **Date:** 2027-01-01
+- **Status:** Accepted
+- **Decision:** Both versions of the retriever, with and without tags and genres, get a set of examples with the same readers and histories.
+- **Rationale:** *TODO: add.* Proposed in the 013 spec and approved without comment. The reason given with the proposal: every headline result is needed with and without tags, and the version without needs its own candidates.
+
 ---
 
 ## Template
