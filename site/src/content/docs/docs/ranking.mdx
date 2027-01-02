@@ -9,6 +9,7 @@ sidebar:
 
 import DataTable from "../../../components/DataTable.astro";
 import data from "../../../data/ranker-data.json";
+import features from "../../../data/ranker-features.json";
 
 export const count = (value) => value.toLocaleString("en-US");
 export const percent = (value) => `${(value * 100).toFixed(0)}%`;
@@ -32,6 +33,22 @@ export const known = data.lists
     top: row.already_read_top_10 / row.listed_top_10,
     all: row.already_read / row.listed,
   }));
+export const described = (profile) =>
+  features.lists.find((row) => row.version === "with-tags" && row.profile === profile);
+export const told = { full: described("full"), demo: described("demo") };
+export const answers = Object.entries(told).flatMap(([profile, row]) => [
+  { kind: `any-${profile}`, yes: null, hit_rate: row.hit_rate, share_of_hits: null },
+  ...row.questions.map(({ question, ...shares }) => ({
+    kind: `${question}-${profile}`,
+    ...shares,
+  })),
+]);
+export const answer = (question, profile) =>
+  told[profile].questions.find((row) => row.question === question);
+export const allFeatures = Object.keys(told.full.filled).length;
+export const plainFeatures = Object.keys(
+  features.lists.find((row) => row.version === "without-tags").filled,
+).length;
 
 We now have 200 books, and a visitor will look at perhaps ten. Most of the value is in the order, and with only 200 books to consider, we can afford to think about each of them.
 
@@ -44,7 +61,7 @@ Retrieval placed the reader and the book on a map separately. Ranking puts them 
 - How much of what they read is in this genre?
 - Is it far longer than anything they usually finish?
 
-We expect the first question to be among the most useful, and it is precisely the one retrieval can't ask.
+We expected the first question to be among the most useful, because it is precisely the one retrieval can't ask. [Further down](#questions-about-a-pair), we look at how often it has an answer.
 
 Two rules limit what we may ask. Every answer must use only what was known before the window starts, as on the [data page](/docs/data/). And every answer must also be possible for a visitor who names five to seven books without dates. "How many books do you read per month?" is a fine question for a member of Goodreads and an impossible one for a visitor, so it is out. We would rather drop a good feature than train a model on something it will never see again.
 
@@ -123,6 +140,67 @@ So we took them out of the lists to learn from. They are neither a hit nor a mis
 One more group of zeros isn't quite fair. If someone added twenty or more books in one day, we can't say when they read them, and [we don't count them as something to predict](/docs/data/). They get a zero here as well. They are few, so we left them in.
 
 The retrieval model uses tags, genres, titles and descriptions as they stood in late 2017, so these lists may know a little about the future they are graded on. We made every list a second time with the model that has no tags and genres, for the same readers. That way, we can later check how much the whole chain depends on them.
+
+## Questions about a pair
+
+Each of those candidates now comes with {allFeatures} numbers. They are all a ranking model will ever know about it.
+
+- **What retrieval thought:** how close the book is to the reader, and its place in the list.
+- **The series:** how many books of it they have read, how they rated them, and how far this one is from the last they read.
+- **The author:** how many of their books the reader has read, and how they rated them.
+- **Taste:** how much the reader reads in this genre and how they rate it, how well the tags match, and whether the book is longer or newer than what they usually read.
+- **Closeness:** how near the book is to the nearest of their books on retrieval's map, how they rated that one, and the same by title and description.
+- **The reader:** how many books, how generous the ratings, how varied the genres.
+- **The book:** how popular it is, how popular it has been in the last three months, its ratings, its age and its length.
+
+Many of these have no answer for some pairs. You can't say how someone rates an author they have never read. We leave those gaps open instead of filling them with a guess, because "we don't know" is information too, and trees can work with it.
+
+### One recipe for everybody
+
+There is a mistake that is easy to make here and hard to notice. You work out the numbers for training in one program, and months later you write another one for the app. They differ in some small way, such as whether an unrated book counts as a zero. Nothing crashes. The model just receives something slightly different from what it learned, and the recommendations get worse without any warning.
+
+So there is only one recipe. The same piece of code describes a member with hundreds of books and a visitor with five. We checked that a visitor who gives us the same books as one of our examples gets exactly the same numbers, whatever the order in which they name them.
+
+### How often there is an answer
+
+Here is what happened when we asked the questions about series and authors. A *hit* is a book the reader really read in 2016.
+
+<DataTable
+  caption="Three questions about the candidates to learn from. All these readers have at least one hit. The first row of each half shows all candidates, to compare with."
+  columns={[
+    { key: "kind", label: "Question" },
+    { key: "yes", label: "Answer is yes", format: "percent" },
+    { key: "hit_rate", label: "Of those, hits", format: "percent" },
+    { key: "share_of_hits", label: "Share of all hits", format: "percent" },
+  ]}
+  rows={answers}
+  names={{
+    "any-full": "Full history: any candidate",
+    "same_series-full": "Has the reader read from this series?",
+    "next_in_series-full": "Is it the next book in the series?",
+    "same_author-full": "Have they read this author?",
+    "any-demo": "5–7 favorites: any candidate",
+    "same_series-demo": "Has the reader named a book of this series?",
+    "next_in_series-demo": "Is it the next book in the series?",
+    "same_author-demo": "Have they named a book by this author?",
+  }}
+/>
+
+When a book is the next one in a series, it is about {(answer("next_in_series", "full").hit_rate / told.full.hit_rate).toFixed(1)} times as likely to be a hit as any other candidate. That is as useful as we had hoped. But look at the last column. With a full history, such books are {percent(answer("next_in_series", "full").share_of_hits)} of the hits. With five to seven favorites, they are {percent(answer("next_in_series", "demo").share_of_hits)}. If you name only a few books, most of what we recommend comes from series and authors that you didn't mention, and the question has no answer.
+
+That was a useful disappointment. The best questions for people who told us a lot are not the best ones for a visitor. For visitors, the ranking model will have to get by on the more general ones.
+
+Finding the other books of a series was harder than it sounds. The dataset gives every book a series ID of its own, so *The Hunger Games* and *Catching Fire* have different ones. We link them by the rest of the record, as [the data page explains](/docs/data/#what-the-files-could-not-tell-us). Now and then, this merges two unrelated series with the same name.
+
+The number of a book in its series comes from its title, and not every title has one. When a book belongs to two series, we only read the first number. So "the next book" misses some books that really are the next one.
+
+### What to be careful about
+
+Besides the tags, genres, titles, descriptions and series, which we only have as they stood in late 2017, every count and rating here comes from before 2016 began. Page counts, years of publication and authors come from the same late file, but those are facts about a book that rarely change. To see how much depends on tags and genres, there is a second set without the numbers based on them, with {plainFeatures} for each candidate.
+
+We also left two ideas out. How many books someone reads in a month, and how long ago they last read an author, both need dates, and a visitor doesn't give any.
+
+Whether all {allFeatures} numbers earn their place is still open. We kept the ones we had planned even where a small first trial showed no clear gain, because one small trial is a thin reason to drop them. We will take groups of them away at the end, and report what happens.
 
 ## Why we expect trees to win
 

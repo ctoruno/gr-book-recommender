@@ -886,6 +886,48 @@ A rationale marked `*TODO: add.*` still needs the user's own reason.
 - **Decision:** Both versions of the retriever, with and without tags and genres, get a set of examples with the same readers and histories.
 - **Rationale:** *TODO: add.* Proposed in the 013 spec and approved without comment. The reason given with the proposal: every headline result is needed with and without tags, and the version without needs its own candidates.
 
+## D-127: Which books share a series is a third exception to the no-future-data rule
+
+- **Date:** 2027-01-02
+- **Status:** Accepted
+- **Decision:** The list of which books belong to the same series is used as it stood in late 2017, and the site discloses it. Hard rule 17 names it. This adds to D-007 and D-095. The alternative was to go without the features about series.
+- **Rationale:** The user chose the recommended option. The reasons given with the proposal: both books were in the catalog before the cutoff, so the list can't reveal that a sequel is coming, and at worst somebody linked two existing books later.
+
+## D-128: Books of a series are linked by their records
+
+- **Date:** 2027-01-02
+- **Status:** Accepted
+- **Decision:** Two books are in one series when the records of their series IDs have the same name, description, note and counts. The IDs themselves can't be used, because every book has its own. The counts are from late 2017, so they only help to recognize a series and are never a feature. The number in a series comes from the title, and with two series only the first number is read.
+- **Rationale:** *TODO: add.* Proposed in the 014 spec and approved without comment. The reason given with the proposal: the IDs link no two books. A few unrelated series with the same name and no description are merged.
+
+## D-129: Five features are added to those of the design document
+
+- **Date:** 2027-01-02
+- **Status:** Accepted
+- **Decision:** Rankers also get the reads of the last 3 months, the closeness to the nearest of the reader's books on the retriever's map, the average closeness to all of them, the rating of that nearest book, and the closeness by title and description.
+- **Rationale:** The user chose the recommended option. The reasons given with the proposal: recent reads and closeness on the map helped in a small trial. Closeness by text didn't clearly help, and is there so that 017 can show what the content is worth.
+
+## D-130: Features without a clear gain in the trial stay
+
+- **Date:** 2027-01-02
+- **Status:** Accepted
+- **Decision:** Genres, tags, pages, year, and the reader's number of books and average rating stay among the features, although they showed no clear gain in a small trial. 017 reports what happens without them.
+- **Rationale:** The user chose the recommended option. The reasons given with the proposal: they are in the design, cost nothing at serving, and one small trial with a stand-in for the ranker is thin evidence for dropping them.
+
+## D-131: A ranker's full history is every catalog book read
+
+- **Date:** 2027-01-02
+- **Status:** Accepted
+- **Decision:** Features about a full history use all the catalog books read before the cutoff, not the last 50 that the retriever uses. Books outside the catalog don't count.
+- **Rationale:** *TODO: add.* Proposed in the 014 spec and approved without comment. The reasons given with the proposal: an author or series read long ago would otherwise look unknown, and a visitor can't pick a book outside the catalog.
+
+## D-132: Features are saved as tables
+
+- **Date:** 2027-01-02
+- **Status:** Accepted
+- **Decision:** `pipelines/ranker_features.py` saves the features of every candidate once. Rankers read them, and don't work them out again.
+- **Rationale:** *TODO: add.* Proposed in the 014 spec and approved without comment. The reason given with the proposal: all rankers get the same numbers.
+
 ---
 
 ## Template
