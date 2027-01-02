@@ -1,0 +1,215 @@
+{
+  "window": "B",
+  "git_commit": "91bd5c7af2cf1a455492af905c6694605a4cc3ec",
+  "uncommitted_changes": true,
+  "lists": [
+    {
+      "version": "with-tags",
+      "profile": "full",
+      "candidates": 12130600,
+      "hit_rate": 0.033586,
+      "filled": {
+        "score": 1.0,
+        "rank": 1.0,
+        "series_books": 1.0,
+        "series_rating": 0.096631,
+        "series_step": 0.083984,
+        "author_books": 1.0,
+        "author_rating": 0.219805,
+        "genre_share": 0.999916,
+        "genre_rating": 0.9861,
+        "tag_match": 1.0,
+        "page_difference": 0.990542,
+        "year_difference": 0.999463,
+        "closest": 1.0,
+        "average_closeness": 1.0,
+        "closest_rating": 0.922536,
+        "closest_text": 1.0,
+        "history_books": 1.0,
+        "mean_rating": 0.995268,
+        "genre_spread": 1.0,
+        "popularity": 1.0,
+        "average_rating": 1.0,
+        "rating_variance": 1.0,
+        "recent_popularity": 1.0,
+        "age": 0.999463,
+        "pages": 0.99058,
+        "series_position": 0.429365
+      },
+      "questions": [
+        {
+          "question": "same_series",
+          "yes": 0.101766,
+          "hit_rate": 0.067839,
+          "share_of_hits": 0.205552
+        },
+        {
+          "question": "next_in_series",
+          "yes": 0.02271,
+          "hit_rate": 0.122052,
+          "share_of_hits": 0.082527
+        },
+        {
+          "question": "same_author",
+          "yes": 0.230245,
+          "hit_rate": 0.054724,
+          "share_of_hits": 0.375151
+        }
+      ]
+    },
+    {
+      "version": "with-tags",
+      "profile": "demo",
+      "candidates": 6200417,
+      "hit_rate": 0.030315,
+      "filled": {
+        "score": 1.0,
+        "rank": 1.0,
+        "series_books": 1.0,
+        "series_rating": 0.030189,
+        "series_step": 0.02464,
+        "author_books": 1.0,
+        "author_rating": 0.072906,
+        "genre_share": 0.999939,
+        "genre_rating": 0.965301,
+        "tag_match": 1.0,
+        "page_difference": 0.996002,
+        "year_difference": 0.999723,
+        "closest": 1.0,
+        "average_closeness": 1.0,
+        "closest_rating": 1.0,
+        "closest_text": 1.0,
+        "history_books": 1.0,
+        "mean_rating": 1.0,
+        "genre_spread": 1.0,
+        "popularity": 1.0,
+        "average_rating": 1.0,
+        "rating_variance": 1.0,
+        "recent_popularity": 1.0,
+        "age": 0.999723,
+        "pages": 0.996002,
+        "series_position": 0.446412
+      },
+      "questions": [
+        {
+          "question": "same_series",
+          "yes": 0.030189,
+          "hit_rate": 0.0582,
+          "share_of_hits": 0.057958
+        },
+        {
+          "question": "next_in_series",
+          "yes": 0.003802,
+          "hit_rate": 0.09989,
+          "share_of_hits": 0.012529
+        },
+        {
+          "question": "same_author",
+          "yes": 0.072906,
+          "hit_rate": 0.049004,
+          "share_of_hits": 0.117852
+        }
+      ]
+    },
+    {
+      "version": "without-tags",
+      "profile": "full",
+      "candidates": 12112200,
+      "hit_rate": 0.033544,
+      "filled": {
+        "score": 1.0,
+        "rank": 1.0,
+        "series_books": 1.0,
+        "series_rating": 0.096718,
+        "series_step": 0.083991,
+        "author_books": 1.0,
+        "author_rating": 0.219998,
+        "page_difference": 0.990559,
+        "year_difference": 0.999449,
+        "closest": 1.0,
+        "average_closeness": 1.0,
+        "closest_rating": 0.922643,
+        "closest_text": 1.0,
+        "history_books": 1.0,
+        "mean_rating": 0.995344,
+        "popularity": 1.0,
+        "average_rating": 1.0,
+        "rating_variance": 1.0,
+        "recent_popularity": 1.0,
+        "age": 0.999449,
+        "pages": 0.990614,
+        "series_position": 0.43037
+      },
+      "questions": [
+        {
+          "question": "same_series",
+          "yes": 0.101853,
+          "hit_rate": 0.067963,
+          "share_of_hits": 0.206361
+        },
+        {
+          "question": "next_in_series",
+          "yes": 0.022638,
+          "hit_rate": 0.122454,
+          "share_of_hits": 0.082642
+        },
+        {
+          "question": "same_author",
+          "yes": 0.230389,
+          "hit_rate": 0.05477,
+          "share_of_hits": 0.376172
+        }
+      ]
+    },
+    {
+      "version": "without-tags",
+      "profile": "demo",
+      "candidates": 6207835,
+      "hit_rate": 0.030197,
+      "filled": {
+        "score": 1.0,
+        "rank": 1.0,
+        "series_books": 1.0,
+        "series_rating": 0.030018,
+        "series_step": 0.024469,
+        "author_books": 1.0,
+        "author_rating": 0.072315,
+        "page_difference": 0.996043,
+        "year_difference": 0.999723,
+        "closest": 1.0,
+        "average_closeness": 1.0,
+        "closest_rating": 1.0,
+        "closest_text": 1.0,
+        "history_books": 1.0,
+        "mean_rating": 1.0,
+        "popularity": 1.0,
+        "average_rating": 1.0,
+        "rating_variance": 1.0,
+        "recent_popularity": 1.0,
+        "age": 0.999723,
+        "pages": 0.996043,
+        "series_position": 0.447016
+      },
+      "questions": [
+        {
+          "question": "same_series",
+          "yes": 0.030018,
+          "hit_rate": 0.057956,
+          "share_of_hits": 0.057612
+        },
+        {
+          "question": "next_in_series",
+          "yes": 0.003771,
+          "hit_rate": 0.098804,
+          "share_of_hits": 0.012339
+        },
+        {
+          "question": "same_author",
+          "yes": 0.072315,
+          "hit_rate": 0.048982,
+          "share_of_hits": 0.1173
+        }
+      ]
+    }
+  ]
+}

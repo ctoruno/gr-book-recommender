@@ -177,9 +177,11 @@ Cutting the reads by date is not enough. The dataset also tells us each book's a
 
 So we won't use them as inputs. Every count, average and filter will be recomputed from what was known before the window starts, including the list of books we are allowed to recommend. It means building most tables several times, once for each cutoff.
 
-There are two exceptions, and you should know about them. The first is the titles and descriptions of the books. We have them only as they stood in late 2017, and some may have been edited after a book found success. We say more about that [where we use them](/docs/retrieval/#what-to-be-careful-about).
+There are three exceptions, and you should know about them. The first is the titles and descriptions of the books. We have them only as they stood in late 2017, and some may have been edited after a book found success. We say more about that [where we use them](/docs/retrieval/#what-to-be-careful-about).
 
 The second is the tags. Readers' shelves also give each book its tags, such as "cozy mystery" or "space opera". They exist only as they stood in late 2017, so we can't rebuild them for an earlier date. We could throw them away, but they describe books in a way nothing else does. We will keep them, and report every main result both with and without them, so you can judge how much they matter. The genres in the dataset were made from the same shelves, so they share the exception, and "without tags" will mean without genres too. [Further down](#from-shelves-to-tags) we look at what we did to keep the damage small.
+
+The third is small: which books belong to the same series. That list is from late 2017 too. We only use it to link two books that were both in our catalog already, so it can't give away that a sequel is coming. At worst, somebody noticed later that two existing books belong together.
 
 ## When was a book read?
 
@@ -506,5 +508,7 @@ The second is subtler. Whether a day counts as a bulk import depends on how many
 ## What the files could not tell us
 
 We hoped the series file would give us the reading order, so that someone who finished the second book could be offered the third. It doesn't. It lists the series and how many books each has, but not which comes first. The only trace is in the titles, in endings such as "(Name of the Series, #2)", and just {percent(probe.series.with_position_in_title)} of the books in a series have one. In all, {percent(probe.series.in_a_series)} of books belong to a series, and {percent(probe.series.in_several_series)} belong to several. Any feature that continues a series will have to live with those gaps.
+
+There was a second surprise, and we only noticed it when we [built those features](/docs/ranking/#questions-about-a-pair). Each series has an ID, which sounds like just what you need to find the books that belong together. But every book has an ID of its own: *The Hunger Games* and *Catching Fire* have different ones. What they do share is everything else in the record: the name of the series, its description and its notes. So that is how we link them.
 
 Once we know who read what, and when, we can start guessing what they will read next. Continue with [retrieval](/docs/retrieval/).

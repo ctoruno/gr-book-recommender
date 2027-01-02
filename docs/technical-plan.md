@@ -134,7 +134,9 @@ Each cutoff has its own catalog, k-core and book aggregates, all built only from
 
 - **Rows:** 120,000 scored readers of window B are drawn to learn from, and about 100,000 stay after those without a hit leave, with up to 200 candidates each. For 40% of them, the retriever sees only 5–7 favorites, as for a simulated visitor. Another 20,000 readers, each with both kinds of history, serve to stop training, tune and compare (013).
 - **Already-read books:** with a short history, the retriever finds books the reader had read but we didn't tell it about. They are left out of the lists to learn from, and marked in the others, where they count as misses (013).
-- **Features:** the groups in §2.3 of the design document, minus any that a visitor's 5–7 undated books can't provide. That removes activity rate and time since the last book by an author. Feature 014 settles the final list.
+- **Features:** 26 numbers for each candidate, or 22 without tags and genres. They are the groups in §2.3 of the design document, plus reads in the last 3 months and closeness to the nearest of the reader's books, on the retriever's map and by text. Activity rate and time since the last book by an author are left out, because a visitor's books have no dates. A full history means all catalog books read, not the last 50 (014).
+- **One function:** `grbookrec.features.ranking.describe` takes one reader's books and candidates, without a database. Training calls it reader by reader, and the app calls it for a visitor. A missing value is NaN.
+- **Series:** the series IDs in the book file are different for every book, so two books are in one series when the records of their IDs are the same (014).
 - **LightGBM:** the settings in §2.4 of the design document, plus `subsample_freq=1`.
 - **Benchmark:** the same candidates, 20 trials per configuration and three seeds. Models are chosen on window B, and window C is reported.
 
@@ -147,7 +149,7 @@ Each cutoff has its own catalog, k-core and book aggregates, all built only from
 - **End to end:** NDCG@10, Recall@10 and MRR, with paired bootstrap intervals over users.
 - **Slices:** short histories (3–7 books), simulated demo users (5–7 books rated 4 or higher, and only those are excluded from the list), rare books, popularity groups and catalog coverage.
 - **Tags:** every headline result appears with and without tags.
-- **Titles and descriptions** are a late-2017 snapshot, with no earlier version. This is disclosed wherever results that use them appear.
+- **Titles and descriptions** are a late-2017 snapshot, with no earlier version. So is the list of which books share a series. This is disclosed wherever results that use them appear.
 
 ### Serving
 
@@ -206,6 +208,8 @@ Checked on 2026-12-23:
 - `pipelines/retrieval.py` scores both versions of the two-tower in both windows and profiles in 26 minutes on the laptop, with peak memory of 10.6 GB. FAISS and PyTorch work in one process on Windows. The search finds the same books as brute force, apart from ties within rounding, in about 3 ms for one visitor (012).
 - On Modal, `points-tune` and `points-full` trained eight models with several points per reader for $3.22 at list prices, each training in 15 to 21 minutes. With 8 points, a batch uses 2.9 GB of GPU memory. `pipelines/retrieval.py --multi-interest` scores both versions in 109 minutes on the laptop, with peak memory of 11.3 GB. The search finds the same books as brute force, apart from ties within rounding, in about 4 ms for one visitor (031).
 - `pipelines/ranker_data.py` draws 140,000 readers of window B and makes their candidates with both versions of the chosen retriever in 20 minutes on the laptop, with peak memory of 9.2 GB. The tables take 325 MB. For each version, about 98,000 readers and 18.3 million rows stay to learn from, and 7.8 million rows to tune on. In the lists made from 5–7 favorites, 42% of the top 10 are books the reader had already read, and 4% are hits (013).
+- `pipelines/ranker_features.py` describes the 52 million candidates of both versions in 9 minutes on the laptop, with peak memory of 9.2 GB. The tables take 1.8 GB. One list takes about 1.7 ms. The app and training get identical numbers for the same list, and numbers within 0.00001 for a part of it (014).
+- About half of the catalog books share a series with another one. For a visitor, a book is the next in a series for 0.4% of the candidates and 1.3% of the hits, against 2.3% and 8.3% with a full history (014).
 - The series file has no position for each book. It can only be read from titles, for 56% of the books in a series (003).
 
 Still to verify:
