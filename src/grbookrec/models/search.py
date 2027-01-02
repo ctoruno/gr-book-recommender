@@ -11,6 +11,7 @@ import numpy as np
 from scipy.sparse import csr_matrix
 
 AT_ONCE = 500
+PAIRS = 100_000
 
 Array = np.ndarray
 
@@ -68,4 +69,15 @@ def _first_times(rows: Array) -> Array:
     first[:, 1:] = values[:, 1:] != values[:, :-1]
     found = np.empty_like(first)
     np.put_along_axis(found, order, first, axis=1)
+    return found
+
+
+def scores(readers: Array, vectors: Array, rows: Array, columns: Array) -> Array:
+    """How close each book is to its reader's closest point, for pairs of the two."""
+    points = readers if readers.ndim == 3 else readers[:, None]
+    found = np.empty(len(rows), dtype=np.float32)
+    for start in range(0, len(rows), PAIRS):
+        part = slice(start, start + PAIRS)
+        products = np.einsum("npd,nd->np", points[rows[part]], vectors[columns[part]])
+        found[part] = products.max(axis=1)
     return found

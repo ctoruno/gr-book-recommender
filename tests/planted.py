@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from pathlib import Path
 
 import duckdb
@@ -65,20 +65,28 @@ def write_works(db: duckdb.DuckDBPyConnection, path: Path, source: str) -> None:
     """)
 
 
-def build(root: Path, reads: Iterable[Read]) -> Path:
-    """Run every step up to the embeddings. Return the `interim` folder."""
+def build(
+    root: Path, reads: Iterable[Read], imported: Collection[tuple[str, int]] = ()
+) -> Path:
+    """Run every step up to the embeddings. Return the `interim` folder.
+
+    `imported` are the users and works of the reads that came from a bulk import.
+    """
     interim = root / "interim"
     clean = interim / "clean"
     clean.mkdir(parents=True)
     source = root / "reads.json"
-    columns = ("user_id", "work_id", "rating", "event_date")
-    lines = [json.dumps(dict(zip(columns, row, strict=True))) for row in reads]
+    columns = ("user_id", "work_id", "rating", "event_date", "bulk_import")
+    lines = [
+        json.dumps(dict(zip(columns, (*row, row[:2] in imported), strict=True)))
+        for row in reads
+    ]
     source.write_text("\n".join(lines))
     with duckdb.connect() as db:
         db.execute(f"""
             create table reads as
             select user_id, work_id::int as work_id, rating::tinyint as rating,
-                event_date::date as event_date, false as bulk_import,
+                event_date::date as event_date, bulk_import,
                 year(event_date::date) as year
             from '{source.as_posix()}';
             copy reads to '{(clean / "reads").as_posix()}'
